@@ -10,9 +10,6 @@ rp_items:["مجمّع مبيعات الأصناف","Items sales summary"],rpUnit
 prnTitle:["إعدادات الطباعة","Print settings"],prnDev:["الخيارات دي بتتحفظ على هذا الجهاز فقط (لكل جهاز طابعته).","These options are saved on this device only."],prnPaper:["عرض ورق الإيصال","Receipt paper width"],prnFont:["حجم الخط (px)","Font size (px)"],prnMargin:["هامش الجوانب (mm)","Side margin (mm)"],prnCopies:["عدد النسخ","Copies"],prnA4:["ورق التقارير والعقود","Reports/contracts paper"],prnA4m:["هامش التقارير (mm)","Report margin (mm)"],prnA4f:["خط التقارير (px)","Report font (px)"],prnShared:["نصوص الإيصال (مشتركة بين الأجهزة):","Receipt texts (shared across devices):"],prnHead:["سطر إضافي أعلى الإيصال (عنوان / تليفون)","Extra header line (address / phone)"],prnFootL:["نص أسفل الإيصال (بدل الافتراضي)","Footer text (replaces default)"],prnTest:["طباعة تجريبية","Test print"],prnSample:["صنف تجريبي","Sample item"],
 permTitle:["صلاحيات الأدوار","Role permissions"],permNote:["اختار لكل دور (كاشير / مشرف / مسؤول تشغيل) إيه اللي يقدر يعمله. المدير العام له كل الصلاحيات دايمًا، و«المسح وإعادة الضبط» للمدير العام فقط. التغيير بيسري على كل الفروع بعد المزامنة، وعلى المستخدم المسجَّل بعد تحديث الصفحة.","Choose what each role can do. The admin always has everything; reset/clear is admin only. Changes apply to all branches after sync."],permName:["الصلاحية","Permission"],permDefault:["رجوع للافتراضي","Restore defaults"],permDefConf:["إرجاع صلاحيات كل الأدوار للوضع الافتراضي؟","Restore all role permissions to defaults?"],
 pEntry:["تسجيل دخول الأطفال","Check-in children"],pCheckout:["تسجيل الخروج","Check-out"],pLate:["غرامات التأخير","Late fees"],pGuardians:["أولياء الأمور والأطفال","Guardians & children"],pHistory:["سجل الزيارات","Visit history"],pPos:["الكافيه والألعاب (POS)","Cafe & games (POS)"],pShift:["الوردية","Shift"],pInvoices:["الفواتير","Invoices"],pExpense:["تسجيل المصروفات","Expenses"],pPartyPay:["تحصيل الحفلات","Party payments"],pApprove:["الموافقة على الخصم والإرجاع","Approve discounts/refunds"],pDiscount:["منح خصومات","Give discounts"],pParties:["إدارة الحفلات والحجوزات","Parties & bookings"],pAttendance:["حضور الموظفين","Staff attendance"],pInventory:["المخزون","Inventory"],pMaintain:["الأعطال والجودة","Maintenance & QC"],pReport:["تقرير اليوم","Daily report"],pReportShift:["تقارير الورديات","Shift reports"],pReports:["التقارير","Reports"],pHr:["الموارد البشرية","HR"],pBranches:["الفروع والتقرير المجمّع","Branches & consolidated"],pAudit:["سجل المراجعة","Audit log"],pUsers:["إدارة المستخدمين","Manage users"],pSettings:["الإعدادات","Settings"],
-invAllDays:["البحث بالرقم في كل التواريخ","Number search covers all dates"],
-
-badTimeFmt:["الوقت غير صحيح. اكتبه هكذا: 9:30 أو 0930 أو 9:30 م","Invalid time. Use e.g. 9:30, 0930 or 9:30 pm"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -1063,15 +1060,14 @@ let iDay=null;
 let IF={from:"",to:"",tf:"",tt:"",no:"",st:"all",sort:"new"};
 const tKey=ts=>new Date(ts).toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).replace(/^24/,"00");
 function invNoMatch(q,no){
- q=norm(String(q||"")).replace(/[\u2010-\u2015\u2212\u0640~]/g,"-").replace(/\s+/g,"");if(!q)return true;
+ q=norm(String(q||"")).replace(/\s+/g,"");if(!q)return true;
  return q.split(/[,،;]/).filter(Boolean).some(p=>{
   const m=p.match(/^(\d+)-(\d+)$/);if(m){const lo=+m[1],hi=+m[2];return no>=Math.min(lo,hi)&&no<=Math.max(lo,hi)}
   return /^\d+$/.test(p)&&+p===no});
 }
 function invFilter(list){
  const today=dayKey(Date.now()),f=IF.from||iDay||today,tt_=IF.to||IF.from||iDay||today,lo=f<=tt_?f:tt_,hi=f<=tt_?tt_:f;
- const allDays=!!norm(String(IF.no||"")).trim()&&!IF.from&&!IF.to;
- let r=list.filter(i=>{const d=dayKey(i.createdAt);if(!allDays&&(d<lo||d>hi))return false;
+ let r=list.filter(i=>{const d=dayKey(i.createdAt);if(d<lo||d>hi)return false;
   if(IF.tf||IF.tt){const k=tKey(i.createdAt),a=IF.tf||"00:00",b=IF.tt||"23:59";if(a<=b){if(k<a||k>b)return false}else if(k<a&&k>b)return false}
   if(!invNoMatch(IF.no,i.no))return false;
   const due=dueOf(i);
@@ -1083,21 +1079,19 @@ function invFilter(list){
  const cmp={new:(a,b)=>b.createdAt-a.createdAt||b.no-a.no,old:(a,b)=>a.createdAt-b.createdAt||a.no-b.no,totD:(a,b)=>b.total-a.total||b.no-a.no,totA:(a,b)=>a.total-b.total||a.no-b.no,noD:(a,b)=>b.no-a.no,noA:(a,b)=>a.no-b.no}[IF.sort]||((a,b)=>b.no-a.no);
  return r.sort(cmp);
 }
-let _invT=null;
-function invNoLive(v,now){clearTimeout(_invT);const go=()=>{IF.no=v;render();const e=document.getElementById("invno");if(e){e.focus();try{e.setSelectionRange(v.length,v.length)}catch(x){}}};if(now)go();else _invT=setTimeout(go,400)}
 function invSet(k,v){IF[k]=v;if(k==="from"||k==="to")iDay=null;render()}
 function invReset(){IF={from:"",to:"",tf:"",tt:"",no:"",st:"all",sort:"new"};iDay=null;render()}
 views.invoices=function(){
  if(!iDay&&!IF.from)iDay=dayKey(Date.now());
- const allDaysV=!!norm(String(IF.no||"")).trim()&&!IF.from&&!IF.to,list=invFilter(S.invoices),shown=list.filter(i=>!i.void),sum=r2(shown.reduce((a,i)=>a+i.total,0));
+ const list=invFilter(S.invoices),shown=list.filter(i=>!i.void),sum=r2(shown.reduce((a,i)=>a+i.total,0));
  const df=IF.from||iDay||dayKey(Date.now()),dt=IF.to||IF.from||iDay||dayKey(Date.now());
  const opt=(v,l,cur)=>'<option value="'+v+'" '+(cur===v?"selected":"")+">"+t(l)+"</option>";
- $("#view").innerHTML='<div class="bar"><h2>'+t("invoices")+'</h2><span class="muted">'+list.length+" • "+t("total")+" "+money(sum)+(allDaysV?" • "+t("invAllDays"):"")+'</span></div><div class="card"><div class="fgrid"><label>'+t("invFrom")+'<input type="date" value="'+df+'" onchange="invSet(\'from\',this.value)"></label><label>'+t("invTo")+'<input type="date" value="'+dt+'" onchange="invSet(\'to\',this.value)"></label><label>'+t("invTimeFrom")+'<input type="text" class="tm" dir="ltr" inputmode="numeric" placeholder="09:00" maxlength="9" autocomplete="off" value="'+IF.tf+'" onchange="invSet(\'tf\',this.value)"></label><label>'+t("invTimeTo")+'<input type="text" class="tm" dir="ltr" inputmode="numeric" placeholder="09:00" maxlength="9" autocomplete="off" value="'+IF.tt+'" onchange="invSet(\'tt\',this.value)"></label><label>'+t("invNo")+'<input id="invno" inputmode="numeric" placeholder="105 / 100-120 / 5,9" value="'+esc(IF.no)+'" oninput="invNoLive(this.value)" onchange="invNoLive(this.value,1)"></label><label>'+t("status")+'<select onchange="invSet(\'st\',this.value)">'+opt("all","invAll",IF.st)+opt("paid","paidTag",IF.st)+opt("credit","creditTag",IF.st)+opt("void","voided",IF.st)+opt("ref","refunds",IF.st)+'</select></label><label>'+t("invSort")+'<select onchange="invSet(\'sort\',this.value)">'+opt("new","sortNew",IF.sort)+opt("old","sortOld",IF.sort)+opt("noD","sortNoD",IF.sort)+opt("noA","sortNoA",IF.sort)+opt("totD","sortTotD",IF.sort)+opt("totA","sortTotA",IF.sort)+'</select></label></div><div class="row"><button class="btn sm" onclick="invReset()">'+t("invReset")+'</button></div></div><div class="card"><table><thead><tr><th>#</th><th>'+t("time")+"</th><th>"+t("cashier")+"</th><th>"+t("items")+"</th><th>"+t("total")+"</th><th>"+t("method")+"</th><th>"+t("status")+"</th><th></th></tr></thead><tbody>"+
+ $("#view").innerHTML='<div class="bar"><h2>'+t("invoices")+'</h2><span class="muted">'+list.length+" • "+t("total")+" "+money(sum)+'</span></div><div class="card"><div class="fgrid"><label>'+t("invFrom")+'<input type="date" value="'+df+'" onchange="invSet(\'from\',this.value)"></label><label>'+t("invTo")+'<input type="date" value="'+dt+'" onchange="invSet(\'to\',this.value)"></label><label>'+t("invTimeFrom")+'<input type="time" value="'+IF.tf+'" onchange="invSet(\'tf\',this.value)"></label><label>'+t("invTimeTo")+'<input type="time" value="'+IF.tt+'" onchange="invSet(\'tt\',this.value)"></label><label>'+t("invNo")+'<input id="invno" placeholder="105 / 100-120 / 5,9" value="'+esc(IF.no)+'" onchange="invSet(\'no\',this.value)"></label><label>'+t("status")+'<select onchange="invSet(\'st\',this.value)">'+opt("all","invAll",IF.st)+opt("paid","paidTag",IF.st)+opt("credit","creditTag",IF.st)+opt("void","voided",IF.st)+opt("ref","refunds",IF.st)+'</select></label><label>'+t("invSort")+'<select onchange="invSet(\'sort\',this.value)">'+opt("new","sortNew",IF.sort)+opt("old","sortOld",IF.sort)+opt("noD","sortNoD",IF.sort)+opt("noA","sortNoA",IF.sort)+opt("totD","sortTotD",IF.sort)+opt("totA","sortTotA",IF.sort)+'</select></label></div><div class="row"><button class="btn sm" onclick="invReset()">'+t("invReset")+'</button></div></div><div class="card"><table><thead><tr><th>#</th><th>'+t("time")+"</th><th>"+t("cashier")+"</th><th>"+t("items")+"</th><th>"+t("total")+"</th><th>"+t("method")+"</th><th>"+t("status")+"</th><th></th></tr></thead><tbody>"+
  (list.length?list.map(i=>{
   const u=S.users.find(x=>x.id===i.cashier),due=dueOf(i),ref=refundedOf(i);
   const items=i.lines.map(l=>l.name+(l.qty>1?"×"+l.qty:"")).join("، ");
   const st=i.void?'<span class="tag over">'+t("voided")+"</span>":due>0?'<span class="tag soon">'+t("creditTag")+" "+money(due)+"</span>":'<span class="tag ok">'+t("paidTag")+"</span>";
-  return "<tr><td>"+i.no+"</td><td>"+(df!==dt||allDaysV?dayKey(i.createdAt)+" ":"")+fTime(i.createdAt)+"</td><td>"+esc(u?u.name:"")+"</td><td>"+esc(items.length>46?items.slice(0,46)+"…":items)+"</td><td>"+money(i.total)+(i.disc.amount?'<div class="muted">−'+money(i.disc.amount)+"</div>":"")+"</td><td>"+(i.payments.map(p=>mLabel(p.m)+" "+money(p.a)).join("، ")||"–")+"</td><td>"+st+(ref?'<div class="muted">'+t("refunds")+" "+money(ref)+"</div>":"")+'</td><td><button class="btn sm" onclick="printInv(\''+i.id+"')\">"+t("reprint")+"</button> "+
+  return "<tr><td>"+i.no+"</td><td>"+(df!==dt?dayKey(i.createdAt)+" ":"")+fTime(i.createdAt)+"</td><td>"+esc(u?u.name:"")+"</td><td>"+esc(items.length>46?items.slice(0,46)+"…":items)+"</td><td>"+money(i.total)+(i.disc.amount?'<div class="muted">−'+money(i.disc.amount)+"</div>":"")+"</td><td>"+(i.payments.map(p=>mLabel(p.m)+" "+money(p.a)).join("، ")||"–")+"</td><td>"+st+(ref?'<div class="muted">'+t("refunds")+" "+money(ref)+"</div>":"")+'</td><td><button class="btn sm" onclick="printInv(\''+i.id+"')\">"+t("reprint")+"</button> "+
    (!i.void&&due>0?'<button class="btn sm" onclick="collectModal(\''+i.id+"')\">"+t("collect")+"</button> ":"")+(!i.void?'<button class="btn sm" onclick="refundStart(\''+i.id+"')\">"+t("refundInv")+'</button> <button class="btn sm" onclick="voidStart(\''+i.id+"')\">"+t("voidInv")+"</button>":"")+"</td></tr>";
  }).join(""):'<tr><td colspan="8" class="muted">'+t("none")+"</td></tr>")+"</tbody></table></div>";
 };
@@ -1374,7 +1368,7 @@ function bkRender(){
  <div class="grid2" style="gap:8px"><label>${t("clientName")}<input value="${esc(B.name)}" oninput="bs('name',this.value)"></label><label>${t("phone")}<input dir="ltr" inputmode="tel" value="${esc(B.phone)}" oninput="bs('phone',this.value)"></label>
  <label>${t("birthdayChild")}<input value="${esc(B.child)}" oninput="bs('child',this.value)"></label><label>${t("age")}<input type="number" min="0" max="17" value="${esc(B.age)}" oninput="bs('age',this.value)"></label>
  <label>${t("partyDate")}<input type="date" value="${esc(B.date)}" ${B.id?"":'min="'+dayKey(Date.now())+'"'} onchange="bs('date',this.value)"></label><label>${t("kidsCount")}<input type="number" min="1" value="${esc(B.kids)}" oninput="bs('kids',this.value)"></label>
- <label>${t("startTime")}<input type="text" class="tm" dir="ltr" inputmode="numeric" placeholder="09:00" maxlength="9" autocomplete="off" value="${esc(B.start)}" onchange="B.start=this.value;const m=toMin(this.value);if(!isNaN(m)&&!(toMin(B.end)>m)){B.end=String(Math.floor(((m+150)%1440)/60)).padStart(2,'0')+':'+String((m+150)%60).padStart(2,'0');bkRender()}"></label><label>${t("endTime")}<input type="text" class="tm" dir="ltr" inputmode="numeric" placeholder="09:00" maxlength="9" autocomplete="off" value="${esc(B.end)}" onchange="bs('end',this.value)"></label></div>
+ <label>${t("startTime")}<input type="time" value="${esc(B.start)}" onchange="B.start=this.value;const m=toMin(this.value);if(!isNaN(m)&&!(toMin(B.end)>m)){B.end=String(Math.floor(((m+150)%1440)/60)).padStart(2,'0')+':'+String((m+150)%60).padStart(2,'0');bkRender()}"></label><label>${t("endTime")}<input type="time" value="${esc(B.end)}" onchange="bs('end',this.value)"></label></div>
  <label>${t("partyPkg")}<select onchange="bkPkg(this.value)">${pk.map(p=>`<option value="${p.id}" ${B.pkg===p.id?"selected":""}>${esc(p.name[lang]||p.name.ar)} – ${money(p.perChild)}</option>`).join("")}</select></label>
  <div class="muted" style="margin:-4px 0 8px">${t("perChildPrice")}: ${money(num(B.perChild))}</div>
  <h4>${t("extras")}</h4>${B.extras.map((e,i)=>`<div class="row" style="margin:0 0 6px;flex-wrap:nowrap"><input placeholder="${t("extraName")}" value="${esc(e.name)}" oninput="B.extras[${i}].name=this.value;bkCalc()"><input type="number" min="0" step="0.5" style="max-width:110px" value="${esc(e.price)}" oninput="B.extras[${i}].price=this.value;bkCalc()"><button class="btn sm" onclick="B.extras.splice(${i},1);bkRender()">✕</button></div>`).join("")}<div class="row" style="margin-top:0"><button class="btn sm" onclick="B.extras.push({name:'',price:''});bkRender()">${t("addExtra")}</button></div>
@@ -1577,8 +1571,8 @@ hrTabs.attendance=function(){
   if(a&&a.status==="present")cp++;else if(a&&a.status==="absent")ca++;else if(lv)cl++;else if(off)cof++;else cu++;
   const late=lateMin(a,sh),hrs=a&&a.status==="present"&&a.out?Math.round(durMin(a.in,a.out)/6)/10:null;
   const sel=`<select onchange="attStatus('${d}','${e.id}',this.value)" ${lv&&!a?"disabled":""}><option value="">—</option><option value="present" ${a&&a.status==="present"?"selected":""}>${t("st_present")}</option><option value="absent" ${a&&a.status==="absent"?"selected":""}>${t("st_absent")}</option></select>`;
-  const tin=`<input type="text" class="tm" dir="ltr" inputmode="numeric" placeholder="09:00" maxlength="9" autocomplete="off" style="max-width:120px" value="${a&&a.in||""}" ${a&&a.status==="present"?"":"disabled"} onchange="attTime('${d}','${e.id}','in',this.value)">`;
-  const tout=`<input type="text" class="tm" dir="ltr" inputmode="numeric" placeholder="09:00" maxlength="9" autocomplete="off" style="max-width:120px" value="${a&&a.out||""}" ${a&&a.status==="present"?"":"disabled"} onchange="attTime('${d}','${e.id}','out',this.value)">`;
+  const tin=`<input type="time" style="max-width:120px" value="${a&&a.in||""}" ${a&&a.status==="present"?"":"disabled"} onchange="attTime('${d}','${e.id}','in',this.value)">`;
+  const tout=`<input type="time" style="max-width:120px" value="${a&&a.out||""}" ${a&&a.status==="present"?"":"disabled"} onchange="attTime('${d}','${e.id}','out',this.value)">`;
   const quick=d===today?((!a&&!lv?`<button class="btn sm ok" onclick="attNow('${d}','${e.id}','in')">${t("presentNow")}</button>`:"")+(a&&a.status==="present"&&!a.out?`<button class="btn sm" onclick="attNow('${d}','${e.id}','out')">${t("leaveNow")}</button>`:"")):"";
   const shTxt=off?t("st_off"):sh?shiftTxt(sh):'<span class="muted">'+t("notScheduled")+"</span>";
   return `<tr><td><b>${esc(e.name)}</b><div class="muted">${esc(e.job||"")}</div></td><td>${shTxt}</td><td>${lv&&!a?'<span class="tag open">'+t("st_leave")+" ("+t(lv.type==="paid"?"lt_paid":"lt_unpaid")+")</span>":sel}</td><td>${tin}</td><td>${tout}</td><td>${hrs===null?"–":hrs}</td><td>${late>0?'<span class="tag soon">'+fMin(late)+"</span>":"–"}</td><td>${quick}</td></tr>`;
@@ -1762,11 +1756,11 @@ function paySlip(eid){
 /* ---- settings: shifts ---- */
 function hrCard(){
  const s=S.settings;
- return '<div class="card"><h3>'+t("hrSettings")+'</h3><div class="grid2">'+s.shifts.map((x,i)=>'<label>'+esc(shiftName(x))+" – "+t("startTime")+'<input type="text" class="tm" dir="ltr" inputmode="numeric" placeholder="09:00" maxlength="9" autocomplete="off" id="hs'+i+'a" value="'+x.start+'"></label><label>'+esc(shiftName(x))+" – "+t("endTime")+'<input type="text" class="tm" dir="ltr" inputmode="numeric" placeholder="09:00" maxlength="9" autocomplete="off" id="hs'+i+'b" value="'+x.end+'"></label>').join("")+'<label>'+t("hrGraceLbl")+'<input id="hg" type="number" min="0" value="'+s.hrGrace+'"></label><label>'+t("advMaxLbl")+'<input id="hadv" type="number" min="0" max="100" value="'+s.advMaxPct+'"></label></div><div class="row"><button class="btn pri" onclick="saveHrSettings()">'+t("save")+"</button></div></div>";
+ return '<div class="card"><h3>'+t("hrSettings")+'</h3><div class="grid2">'+s.shifts.map((x,i)=>'<label>'+esc(shiftName(x))+" – "+t("startTime")+'<input type="time" id="hs'+i+'a" value="'+x.start+'"></label><label>'+esc(shiftName(x))+" – "+t("endTime")+'<input type="time" id="hs'+i+'b" value="'+x.end+'"></label>').join("")+'<label>'+t("hrGraceLbl")+'<input id="hg" type="number" min="0" value="'+s.hrGrace+'"></label><label>'+t("advMaxLbl")+'<input id="hadv" type="number" min="0" max="100" value="'+s.advMaxPct+'"></label></div><div class="row"><button class="btn pri" onclick="saveHrSettings()">'+t("save")+"</button></div></div>";
 }
 function saveHrSettings(){
  const s=S.settings,g=num($("#hg").value);
- for(let i=0;i<s.shifts.length;i++){["a","b"].forEach(k=>{const el=$("#hs"+i+k),r=parseHM(el.value);if(r)el.value=r});if(isNaN(toMin($("#hs"+i+"a").value))||isNaN(toMin($("#hs"+i+"b").value))){toast(t("badTime"));return}}
+ for(let i=0;i<s.shifts.length;i++){if(isNaN(toMin($("#hs"+i+"a").value))||isNaN(toMin($("#hs"+i+"b").value))){toast(t("badTime"));return}}
  if(g<0){toast(t("badAge"));return}
  s.shifts.forEach((x,i)=>{x.start=$("#hs"+i+"a").value;x.end=$("#hs"+i+"b").value});s.hrGrace=g;{const ap=num($("#hadv").value);if(ap>=0&&ap<=100)s.advMaxPct=ap}
  log("hr settings","grace "+g);save();toast(t("saved"));render();
@@ -2936,27 +2930,6 @@ function permSave(){
   permWrite(n?out:null);log("permissions",n+" change(s)");save();toast(t("saved"));render()}
 function permReset(){if(!can("reset")||!confirm(t("permDefConf")))return;permWrite(null);log("permissions","reset to default");save();toast(t("saved"));render()}
 {const _pm=views.usersBody;views.usersBody=function(){_pm();(window._hT||$("#view")).insertAdjacentHTML("beforeend",permCard())}}
-
-/* ============ Time inputs: accept 930 / 9:30 / ٩٣٠ / 9.30 / 9:30 م ============ */
-function parseHM(v){
- let q=norm(String(v==null?"":v)).trim().toLowerCase();if(!q)return "";
- let pm=null;
- if(/(pm|p\.m\.?|م|مساء|مساءً|ليلا|ليلًا)\s*$/.test(q)){pm=true;q=q.replace(/(pm|p\.m\.?|م|مساء|مساءً|ليلا|ليلًا)\s*$/,"")}
- else if(/(am|a\.m\.?|ص|صباحا|صباحًا)\s*$/.test(q)){pm=false;q=q.replace(/(am|a\.m\.?|ص|صباحا|صباحًا)\s*$/,"")}
- q=q.replace(/[\u2010-\u2015\u2212\u0640\u060c,;.\-\s]+/g,":").replace(/^:+|:+$/g,"");
- let h,m;
- if(/^\d{1,2}:\d{1,2}$/.test(q)){const a=q.split(":");h=+a[0];m=+a[1]}
- else if(/^\d{1,2}$/.test(q)){h=+q;m=0}
- else if(/^\d{3,4}$/.test(q)){m=+q.slice(-2);h=+q.slice(0,-2)}
- else return null;
- if(pm===true&&h>=1&&h<12)h+=12;else if(pm===false&&h===12)h=0;
- if(!(h>=0&&h<=23&&m>=0&&m<=59))return null;
- return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
-}
-document.addEventListener("change",e=>{const x=e.target;if(!x||!x.classList||!x.classList.contains("tm"))return;
- const r=parseHM(x.value);
- if(r===null){x.value=x.defaultValue||"";try{toast(t("badTimeFmt"))}catch(_){}e.stopImmediatePropagation();return}
- x.value=r},true);
 
 /* ============ PIN hashing (salted, iterated SHA-256) ============ */
 const sha256=(()=>{
