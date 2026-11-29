@@ -11,6 +11,7 @@ prnTitle:["إعدادات الطباعة","Print settings"],prnDev:["الخيا�
 permTitle:["صلاحيات الأدوار","Role permissions"],permNote:["اختار لكل دور (كاشير / مشرف / مسؤول تشغيل) إيه اللي يقدر يعمله. المدير العام له كل الصلاحيات دايمًا، و«المسح وإعادة الضبط» للمدير العام فقط. التغيير بيسري على كل الفروع بعد المزامنة، وعلى المستخدم المسجَّل بعد تحديث الصفحة.","Choose what each role can do. The admin always has everything; reset/clear is admin only. Changes apply to all branches after sync."],permName:["الصلاحية","Permission"],permDefault:["رجوع للافتراضي","Restore defaults"],permDefConf:["إرجاع صلاحيات كل الأدوار للوضع الافتراضي؟","Restore all role permissions to defaults?"],
 pEntry:["تسجيل دخول الأطفال","Check-in children"],pCheckout:["تسجيل الخروج","Check-out"],pLate:["غرامات التأخير","Late fees"],pGuardians:["أولياء الأمور والأطفال","Guardians & children"],pHistory:["سجل الزيارات","Visit history"],pPos:["الكافيه والألعاب (POS)","Cafe & games (POS)"],pShift:["الوردية","Shift"],pInvoices:["الفواتير","Invoices"],pExpense:["تسجيل المصروفات","Expenses"],pPartyPay:["تحصيل الحفلات","Party payments"],pApprove:["الموافقة على الخصم والإرجاع","Approve discounts/refunds"],pDiscount:["منح خصومات","Give discounts"],pParties:["إدارة الحفلات والحجوزات","Parties & bookings"],pAttendance:["حضور الموظفين","Staff attendance"],pInventory:["المخزون","Inventory"],pMaintain:["الأعطال والجودة","Maintenance & QC"],pReport:["تقرير اليوم","Daily report"],pReportShift:["تقارير الورديات","Shift reports"],pReports:["التقارير","Reports"],pHr:["الموارد البشرية","HR"],pBranches:["الفروع والتقرير المجمّع","Branches & consolidated"],pAudit:["سجل المراجعة","Audit log"],pUsers:["إدارة المستخدمين","Manage users"],pSettings:["الإعدادات","Settings"],
 badDate:["التاريخ غير صحيح (اكتب السنة كاملة، مثل 2026)","Invalid date (type the full year, e.g. 2026)"],
+regBy:["سجّله","Registered by"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -351,9 +352,10 @@ function logout(){log("logout");save();me=null;try{sessionStorage.removeItem("ls
 
 /* ============ present now ============ */
 views.present=function(){
- $("#view").innerHTML='<div class="bar"><h2>'+t("present")+' <span id="cnt" class="badge"></span></h2><input id="flt" style="max-width:340px" placeholder="'+t("searchHere")+'" oninput="presentRows()"></div><div id="alerts"></div><div class="card"><table><thead><tr><th>#</th><th>'+t("child")+"</th><th>"+t("guardian")+"</th><th>"+t("phone")+"</th><th>"+t("plan")+"</th><th>"+t("checkIn")+"</th><th>"+t("timeLeft")+'</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>';
+ $("#view").innerHTML='<div class="bar"><h2>'+t("present")+' <span id="cnt" class="badge"></span></h2>'+(can("entry")?'<button class="btn pri" onclick="go(\'entry\')">+ '+t("newEntry")+'</button>':"")+'<input id="flt" style="max-width:340px" placeholder="'+t("searchHere")+'" oninput="presentRows()"></div><div id="alerts"></div><div class="card"><table><thead><tr><th>#</th><th>'+t("child")+"</th><th>"+t("guardian")+"</th><th>"+t("phone")+"</th><th>"+t("plan")+"</th><th>"+t("checkIn")+"</th><th>"+t("timeLeft")+'</th><th>'+t("regBy")+'</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>';
  presentRows();
 };
+const regByName=v=>{const u=S.users.find(x=>x.id===v.cashier);return u?u.name:""};
 function presentRows(){
  const body=document.getElementById("rows");if(!body||view!=="present")return;
  const q=norm((document.getElementById("flt")||{}).value||"");const now=Date.now();
@@ -371,8 +373,8 @@ function presentRows(){
   else if(i.state==="over")cell='<span class="tag over">'+t("late")+" "+fDur(i.left)+"</span>";
   else cell='<span class="tag '+i.state+'">'+fDur(i.left)+"</span>";
   const g=G(v.guardianId);
-  return "<tr><td>"+v.rno+"</td><td><b>"+esc(C(v.childId).name)+"</b>"+(C(v.childId).notes?'<div class="muted">'+esc(C(v.childId).notes)+"</div>":"")+"</td><td>"+esc(g.name)+"</td><td dir=\"ltr\">"+esc(phonesTxt(g))+"</td><td>"+esc(pn(v))+(v.prepaid?' <span class="badge">'+t("paidTag")+"</span>":"")+(v.payMode==="pkg"?' <span class="badge">'+t("pkgTag")+"</span>":"")+"</td><td>"+fTime(v.checkIn)+"</td><td>"+cell+(vItems(v).length?' <span class="badge">🍽 '+money(vItemsTot(v))+"</span>":"")+'</td><td><button class="btn ok sm" onclick="checkoutModal(\''+v.id+"')\">"+t("doCheckout")+'</button> '+(can("pos")?'<button class="btn sm" onclick="visitItemsModal(\''+v.id+"')\">🍽</button> ":"")+'<button class="btn sm" onclick="waVisit(\''+v.id+"')\">💬</button>"+(S.visits.filter(x=>x.status==="in"&&x.guardianId===v.guardianId).length>1?' <button class="btn sm" onclick="checkoutGroupModal(\''+v.guardianId+"')\">"+t("grpExit")+" ("+S.visits.filter(x=>x.status==="in"&&x.guardianId===v.guardianId).length+")</button>":"")+"</td></tr>";
- }).join(""):'<tr><td colspan="8" class="muted">'+t("noneInside")+"</td></tr>";
+  return "<tr><td>"+v.rno+"</td><td><b>"+esc(C(v.childId).name)+"</b>"+(C(v.childId).notes?'<div class="muted">'+esc(C(v.childId).notes)+"</div>":"")+"</td><td>"+esc(g.name)+"</td><td dir=\"ltr\">"+esc(phonesTxt(g))+"</td><td>"+esc(pn(v))+(v.prepaid?' <span class="badge">'+t("paidTag")+"</span>":"")+(v.payMode==="pkg"?' <span class="badge">'+t("pkgTag")+"</span>":"")+"</td><td>"+fTime(v.checkIn)+"</td><td>"+cell+(vItems(v).length?' <span class="badge">🍽 '+money(vItemsTot(v))+"</span>":"")+"</td><td>"+esc(regByName(v))+'</td><td><button class="btn ok sm" onclick="checkoutModal(\''+v.id+"')\">"+t("doCheckout")+'</button> '+(can("pos")?'<button class="btn sm" onclick="visitItemsModal(\''+v.id+"')\">🍽</button> ":"")+'<button class="btn sm" onclick="waVisit(\''+v.id+"')\">💬</button>"+(S.visits.filter(x=>x.status==="in"&&x.guardianId===v.guardianId).length>1?' <button class="btn sm" onclick="checkoutGroupModal(\''+v.guardianId+"')\">"+t("grpExit")+" ("+S.visits.filter(x=>x.status==="in"&&x.guardianId===v.guardianId).length+")</button>":"")+"</td></tr>";
+ }).join(""):'<tr><td colspan="9" class="muted">'+t("noneInside")+"</td></tr>";
 }
 window._md=0;["mousedown","touchstart"].forEach(e=>document.addEventListener(e,()=>{window._md=1},true));["mouseup","touchend","touchcancel"].forEach(e=>document.addEventListener(e,()=>{setTimeout(()=>{window._md=0},80)},true));
 setInterval(()=>{if(me&&view==="present"&&!window._md)presentRows()},1000);
@@ -401,7 +403,8 @@ function entryRender(){
   '<label class="opt" style="margin-top:6px"><input type="checkbox" '+(E.print?"checked":"")+' onchange="E.print=this.checked"><span>'+t("printReceipt")+"</span></label>"+
   (sum?'<div class="line"><span>'+t("total")+'</span><span class="tot">'+money(sum)+"</span></div>":"")+
   '<button class="btn pri big" onclick="submitEntry()">'+t("confirmEntry")+"</button></div>";
- $("#view").innerHTML="<h2>"+t("newEntry")+'</h2><div class="grid2">'+left+right+"</div>";
+ const nIn=S.visits.filter(v=>v.status==="in").length;
+ $("#view").innerHTML='<div class="bar"><h2>'+t("newEntry")+'</h2><button class="btn" onclick="go(\'present\')">'+t("present")+" ("+nIn+")</button></div>"+'<div class="grid2">'+left+right+"</div>";
 }
 function guardianMatches(q){
  q=norm(q);if(!q)return [];
@@ -409,7 +412,7 @@ function guardianMatches(q){
 }
 function entrySearch(q){
  const r=guardianMatches(q);
- $("#eres").innerHTML=!norm(q)?"":r.length?r.map(g=>'<div class="res" onclick="pickGuardian(\''+g.id+'\')"><b>'+esc(g.name)+'</b> <span dir="ltr" class="muted">'+esc(phonesTxt(g))+"</span><div class=\"muted\">"+S.children.filter(c=>c.guardianId===g.id).map(c=>esc(c.name)).join("، ")+"</div></div>").join(""):'<div class="muted">'+t("none")+"</div>";
+ $("#eres").innerHTML=!norm(q)?"":r.length?r.map(g=>'<div class="res" onclick="pickGuardian(\''+g.id+'\')"><b>'+esc(g.name)+'</b> <span dir="ltr" class="muted">'+esc(phonesTxt(g))+"</span><div class=\"muted\">"+S.children.filter(c=>c.guardianId===g.id).map(c=>esc(c.name)+(insideAny(c.id)?" 🟢":"")).join("، ")+"</div></div>").join(""):'<div class="muted">'+t("none")+"</div>";
 }
 function pickGuardian(id){
  E.g=id;const kids=S.children.filter(c=>c.guardianId===id&&!insideAny(c.id));
@@ -729,9 +732,9 @@ function waCard(){
 function waSave(){
  if(!can("settings"))return;
  const o={};["soon","over","in","out","party","pkg"].forEach(k=>{const v=($("#wat_"+k)||{}).value||"";if(v.trim()&&v.trim()!==WA_DEF[k][lang==="ar"?0:1])o[k]=v.trim()});
- S.settings.wa=o;log("whatsapp templates","saved");save();toast(t("waSaved"));render();
+ const bfW=S.settings.wa||{},chW=["soon","over","in","out","party","pkg"].filter(k=>(bfW[k]||"")!==(o[k]||""));S.settings.wa=o;log("whatsapp templates",chW.length?"changed: "+chW.join(", "):"no change");save();toast(t("waSaved"));render();
 }
-function waReset(){if(!can("settings"))return;S.settings.wa={};save();toast(t("waSaved"));render()}
+function waReset(){if(!can("settings"))return;S.settings.wa={};log("whatsapp templates","reset to default");save();toast(t("waSaved"));render()}
 
 /* ============ visits & daily report ============ */
 let hDay=null;
@@ -789,6 +792,9 @@ views.settingsBody=function(){
  s.plans.map(p=>p.type==="fixed"?'<div class="grid2"><label>'+esc(p.name[lang])+" – "+t("minutes")+'<input type="number" min="5" id="pm_'+p.id+'" value="'+p.minutes+'"></label><label>'+t("price")+'<input type="number" min="0" step="0.5" id="pp_'+p.id+'" value="'+p.price+'"></label></div>':'<label>'+t("openRate")+'<input type="number" min="0" step="0.5" id="pr_'+p.id+'" value="'+p.rate+'"></label>').join("")+
  '</div></div>'+productsCard()+packagesCard()+couponsCard()+partyCard()+hrCard()+p6Card()+'<div class="row"><button class="btn pri" onclick="saveSettings()">'+t("save")+"</button>"+(can("reset")?'<button class="btn bad" onclick="resetDemo()">'+t("resetDemo")+"</button>":"")+'</div><p class="muted">'+t("dataNote")+"</p>";
 };
+/* ---- audit: what exactly changed (old → new) ---- */
+const _fv=v=>v===undefined||v===null||v===""?"—":typeof v==="boolean"?(v?"✔":"✘"):typeof v==="object"?JSON.stringify(v):String(v);
+function chgTxt(a,b,L){L=L||{};return Object.keys(b).filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(k=>(L[k]||k)+": "+_fv(a[k])+" → "+_fv(b[k])).join(" | ")}
 function saveSettings(){
  const s=S.settings,n=id=>parseFloat(norm($(id).value));
  const g=n("#sg"),a=n("#sa"),l=n("#sl");
@@ -798,9 +804,11 @@ function saveSettings(){
   if(p.type==="fixed"){const m=n("#pm_"+p.id),pr=n("#pp_"+p.id);if(!(m>0)||!(pr>=0)){toast(t("badAge"));return}np.push([p,{minutes:m,price:pr}])}
   else{const r=n("#pr_"+p.id);if(!(r>=0)){toast(t("badAge"));return}np.push([p,{rate:r}])}
  }
+ const snapS=()=>{const o={venue:s.venue,branch:s.branch,graceMin:s.graceMin,alertMin:s.alertMin,lateFeePer15:s.lateFeePer15};s.plans.forEach(p=>{o["m_"+p.id]=p.minutes;o["p_"+p.id]=p.price;o["r_"+p.id]=p.rate});return o},bfS=snapS(),LS={venue:lang==="ar"?"اسم المكان":"Venue name",branch:lang==="ar"?"اسم الفرع":"Branch name",graceMin:lang==="ar"?"مهلة السماح (دقيقة)":"Grace (min)",alertMin:lang==="ar"?"التنبيه قبل النهاية (دقيقة)":"Alert before end (min)",lateFeePer15:t("lateFeePer15")};
+ s.plans.forEach(p=>{const nm=(p.name&&(p.name[lang]||p.name.ar))||p.id;LS["m_"+p.id]=nm+" ("+t("minutes")+")";LS["p_"+p.id]=nm+" ("+t("price")+")";LS["r_"+p.id]=nm+" ("+t("rate")+")"});
  s.venue=$("#sv").value.trim()||s.venue;s.branch=$("#sb").value.trim()||s.branch;s.graceMin=g;s.alertMin=a;s.lateFeePer15=l;
  np.forEach(x=>Object.assign(x[0],x[1]));
- log("settings","prices/rules updated");save();toast(t("saved"));render();
+ log("settings",chgTxt(bfS,snapS(),LS)||"no change");save();toast(t("saved"));render();
 }
 function resetDemo(){if(!confirm(t("resetSure")))return;DB=freshDB();CUR="b1";S=compose(CUR);migrate(S);syncOut();me=null;try{sessionStorage.removeItem("ls_branch")}catch(e){}try{sessionStorage.removeItem("ls_user")}catch(e){}save();render()}
 
@@ -1204,8 +1212,9 @@ function saveProduct(id){
  const ar=$("#pn1").value.trim(),en=$("#pn2").value.trim()||ar,price=parseFloat(norm($("#pp1").value));
  if(!ar){toast(t("needName"));return}if(!isFinite(price)||price<0){toast(t("badAge"));return}
  const cost=Math.max(0,parseFloat(norm($("#pcost").value))||0);const o={name:{ar:ar,en:en},cat:$("#pc").value,price:price,cost:cost,active:$("#pa1").checked};
+ const fl=x=>({name:x.name&&x.name.ar,cat:x.cat,price:x.price,cost:x.cost||0,active:x.active}),bfP=id?fl(S.products.find(x=>x.id===id)):null;
  if(id)Object.assign(S.products.find(x=>x.id===id),o);else S.products.push(Object.assign({id:uid()},o));
- log(id?"edit product":"new product",ar+" "+price);save();closeModal();render();
+ log(id?"edit product":"new product",id?ar+" — "+(chgTxt(bfP,fl(o),{name:t("name"),cat:t("category"),price:t("price"),cost:t("prodCost"),active:t("active")})||"no change"):ar+" "+price);save();closeModal();render();
 }
 
 /* ============ Phase 3: packages, prepaid wallet, coupons ============ */
@@ -1271,8 +1280,9 @@ function savePackage(id){
  const ar=$("#kn1").value.trim(),en=$("#kn2").value.trim()||ar,h=parseFloat(norm($("#kh").value)),pr=parseFloat(norm($("#kp").value)),d=parseInt(norm($("#kv").value),10);
  if(!ar){toast(t("needName"));return}if(!(h>0)||!(pr>=0)||!(d>0)){toast(t("badAge"));return}
  const o={name:{ar:ar,en:en},hours:h,price:pr,validDays:d,active:$("#ka").checked};
+ const fk=x=>({name:x.name&&x.name.ar,hours:x.hours,price:x.price,validDays:x.validDays,active:x.active}),bfK=id?fk(S.packages.find(x=>x.id===id)):null;
  if(id)Object.assign(S.packages.find(x=>x.id===id),o);else S.packages.push(Object.assign({id:uid()},o));
- log(id?"edit package":"new package",ar+" "+pr);save();closeModal();render();
+ log(id?"edit package":"new package",id?ar+" — "+(chgTxt(bfK,fk(o),{name:t("name"),hours:"hours",price:t("price"),validDays:"days",active:t("active")})||"no change"):ar+" "+pr);save();closeModal();render();
 }
 function couponsCard(){
  return '<div class="card"><div class="bar"><h3>'+t("coupons")+'</h3><button class="btn sm pri" onclick="couponModal(\'\')">'+t("addCoupon")+'</button></div><table><thead><tr><th>'+t("code")+"</th><th>"+t("discount")+"</th><th>"+t("expiresOn")+"</th><th>"+t("usedN")+"</th><th>"+t("active")+"</th><th></th></tr></thead><tbody>"+
@@ -1289,8 +1299,9 @@ function saveCoupon(id){
  if(S.coupons.some(x=>x.code===code&&x.id!==id)){toast(t("cpDup"));return}
  const d=$("#cc4").value,mu=parseInt(norm($("#cc5").value),10);
  const o={code:code,type:type,value:val,expires:d?Date.parse(d+"T23:59:59"):null,maxUses:mu>0?mu:null,oncePerGuardian:$("#cc6").checked,active:$("#cc7").checked};
+ const bfC=id?Object.assign({},S.coupons.find(x=>x.id===id)):null;
  if(id)Object.assign(S.coupons.find(x=>x.id===id),o);else S.coupons.push(Object.assign({id:uid(),used:0},o));
- log(id?"edit coupon":"new coupon",code);save();closeModal();render();
+ log(id?"edit coupon":"new coupon",id?code+" — "+(chgTxt(bfC,o,{code:t("code"),type:t("couponType"),value:t("discount"),expires:t("expiresOn"),maxUses:"max",oncePerGuardian:"once/guardian",active:t("active")})||"no change"):code+" "+val+(type==="pct"?"%":""));save();closeModal();render();
 }
 
 /* ============ Phase 4: party bookings ============ */
@@ -1500,8 +1511,9 @@ function partyCard(){
 function savePartySettings(){
  const b=num($("#pb").value),d=num($("#pd").value);
  if(b<0||d<0||d>100){toast(t("badAge"));return}
- const s=S.settings;s.hallName=$("#ph").value.trim()||s.hallName;s.partyBuffer=b;s.depositPct=d;s.partyTerms=$("#pt").value;
- log("party settings","hall "+s.hallName);save();toast(t("saved"));render();
+ const s=S.settings,pk=()=>({hallName:s.hallName,partyBuffer:s.partyBuffer,depositPct:s.depositPct,partyTerms:(s.partyTerms||"").slice(0,40)+((s.partyTerms||"").length>40?"…":"")}),bfT=pk();
+ s.hallName=$("#ph").value.trim()||s.hallName;s.partyBuffer=b;s.depositPct=d;s.partyTerms=$("#pt").value;
+ log("party settings",chgTxt(bfT,pk(),{hallName:"hall",partyBuffer:"buffer",depositPct:"deposit %",partyTerms:"terms"})||"no change");save();toast(t("saved"));render();
 }
 function ppModal(id){
  const p=id?S.partyPkgs.find(x=>x.id===id):null;
@@ -1511,8 +1523,9 @@ function savePP(id){
  const ar=$("#pp1a").value.trim(),en=$("#pp1b").value.trim()||ar,pr=num($("#pp1c").value);
  if(!ar){toast(t("needName"));return}if(!(pr>0)){toast(t("badAge"));return}
  const o={name:{ar:ar,en:en},perChild:pr,includes:$("#pp1d").value.split("\n").map(x=>x.trim()).filter(Boolean),active:$("#pp1e").checked};
+ const fq=x=>({name:x.name&&x.name.ar,perChild:x.perChild,includes:(x.includes||[]).join("، "),active:x.active}),bfQ=id?fq(S.partyPkgs.find(x=>x.id===id)):null;
  if(id)Object.assign(S.partyPkgs.find(x=>x.id===id),o);else S.partyPkgs.push(Object.assign({id:uid()},o));
- log(id?"edit party package":"new party package",ar+" "+pr);save();closeModal();render();
+ log(id?"edit party package":"new party package",id?ar+" — "+(chgTxt(bfQ,fq(o),{name:t("name"),perChild:t("perChildPrice"),includes:t("pkgIncludes"),active:t("active")})||"no change"):ar+" "+pr);save();closeModal();render();
 }
 
 /* ============ Phase 5: employees, attendance, payroll ============ */
@@ -1763,8 +1776,9 @@ function saveHrSettings(){
  const s=S.settings,g=num($("#hg").value);
  for(let i=0;i<s.shifts.length;i++){if(isNaN(toMin($("#hs"+i+"a").value))||isNaN(toMin($("#hs"+i+"b").value))){toast(t("badTime"));return}}
  if(g<0){toast(t("badAge"));return}
+ const hk=()=>{const o={hrGrace:s.hrGrace,advMaxPct:s.advMaxPct};s.shifts.forEach(x=>{o["s_"+x.id]=x.start+"–"+x.end});return o},bfH=hk(),LH={hrGrace:"grace (min)",advMaxPct:"advance max %"};s.shifts.forEach(x=>{LH["s_"+x.id]=(x.name&&(x.name[lang]||x.name.ar))||x.id});
  s.shifts.forEach((x,i)=>{x.start=$("#hs"+i+"a").value;x.end=$("#hs"+i+"b").value});s.hrGrace=g;{const ap=num($("#hadv").value);if(ap>=0&&ap<=100)s.advMaxPct=ap}
- log("hr settings","grace "+g);save();toast(t("saved"));render();
+ log("hr settings",chgTxt(bfH,hk(),LH)||"no change");save();toast(t("saved"));render();
 }
 
 /* ============ Phase 6: safe pickup, inventory, maintenance ============ */
@@ -2906,8 +2920,8 @@ function prnSave(){
  if(!can("settings"))return;const g=id=>$("#"+id).value;
  const cfg={w:+g("pr_w"),fs:g("pr_fs"),m:g("pr_m"),cp:g("pr_cp"),a4:g("pr_a4"),a4m:g("pr_a4m"),a4f:g("pr_a4f")};
  try{localStorage.setItem("ls_print",JSON.stringify(cfg))}catch(e){}
- S.settings.prnHead=g("pr_h").trim();S.settings.prnFoot=g("pr_f").trim();
- log("print settings",cfg.w+"mm font "+cfg.fs+" copies "+cfg.cp);save();toast(t("saved"));render()}
+ const ptx=(S.settings.prnHead||"")!==g("pr_h").trim()||(S.settings.prnFoot||"")!==g("pr_f").trim();S.settings.prnHead=g("pr_h").trim();S.settings.prnFoot=g("pr_f").trim();
+ log("print settings",cfg.w+"mm font "+cfg.fs+" copies "+cfg.cp+(ptx?" | header/footer text changed":""));save();toast(t("saved"));render()}
 function prnTest(){
  prnSave();const ts=Date.now();
  printHTML(rcptHead(t("prnTest"),"000",ts)+'<div class="r"><span>'+t("prnSample")+'</span><span class="b">'+money(123.5)+'</span></div><div class="r"><span>'+t("prnSample")+' 2</span><span>'+money(40)+'</span></div><hr><div class="c">'+prnFoot()+"</div>")}
@@ -2928,7 +2942,7 @@ function permWrite(v){
 function permSave(){
  if(!can("reset"))return;const out={};let n=0;
  document.querySelectorAll(".pmc").forEach(c=>{const r=c.dataset.r,p=c.dataset.p;if(c.checked!==PERMS[r].includes(p)){(out[r]=out[r]||{})[p]=c.checked;n++}});
-  permWrite(n?out:null);log("permissions",n+" change(s)");save();toast(t("saved"));render()}
+  permWrite(n?out:null);log("permissions",n+" change(s)"+(n?": "+Object.keys(out).map(r=>r+" ["+Object.keys(out[r]).map(k=>(out[r][k]?"+":"-")+k).join(" ")+"]").join(" ; "):""));save();toast(t("saved"));render()}
 function permReset(){if(!can("reset")||!confirm(t("permDefConf")))return;permWrite(null);log("permissions","reset to default");save();toast(t("saved"));render()}
 {const _pm=views.usersBody;views.usersBody=function(){_pm();(window._hT||$("#view")).insertAdjacentHTML("beforeend",permCard())}}
 
