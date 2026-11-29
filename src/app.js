@@ -10,6 +10,7 @@ rp_items:["مجمّع مبيعات الأصناف","Items sales summary"],rpUnit
 prnTitle:["إعدادات الطباعة","Print settings"],prnDev:["الخيارات دي بتتحفظ على هذا الجهاز فقط (لكل جهاز طابعته).","These options are saved on this device only."],prnPaper:["عرض ورق الإيصال","Receipt paper width"],prnFont:["حجم الخط (px)","Font size (px)"],prnMargin:["هامش الجوانب (mm)","Side margin (mm)"],prnCopies:["عدد النسخ","Copies"],prnA4:["ورق التقارير والعقود","Reports/contracts paper"],prnA4m:["هامش التقارير (mm)","Report margin (mm)"],prnA4f:["خط التقارير (px)","Report font (px)"],prnShared:["نصوص الإيصال (مشتركة بين الأجهزة):","Receipt texts (shared across devices):"],prnHead:["سطر إضافي أعلى الإيصال (عنوان / تليفون)","Extra header line (address / phone)"],prnFootL:["نص أسفل الإيصال (بدل الافتراضي)","Footer text (replaces default)"],prnTest:["طباعة تجريبية","Test print"],prnSample:["صنف تجريبي","Sample item"],
 permTitle:["صلاحيات الأدوار","Role permissions"],permNote:["اختار لكل دور (كاشير / مشرف / مسؤول تشغيل) إيه اللي يقدر يعمله. المدير العام له كل الصلاحيات دايمًا، و«المسح وإعادة الضبط» للمدير العام فقط. التغيير بيسري على كل الفروع بعد المزامنة، وعلى المستخدم المسجَّل بعد تحديث الصفحة.","Choose what each role can do. The admin always has everything; reset/clear is admin only. Changes apply to all branches after sync."],permName:["الصلاحية","Permission"],permDefault:["رجوع للافتراضي","Restore defaults"],permDefConf:["إرجاع صلاحيات كل الأدوار للوضع الافتراضي؟","Restore all role permissions to defaults?"],
 pEntry:["تسجيل دخول الأطفال","Check-in children"],pCheckout:["تسجيل الخروج","Check-out"],pLate:["غرامات التأخير","Late fees"],pGuardians:["أولياء الأمور والأطفال","Guardians & children"],pHistory:["سجل الزيارات","Visit history"],pPos:["الكافيه والألعاب (POS)","Cafe & games (POS)"],pShift:["الوردية","Shift"],pInvoices:["الفواتير","Invoices"],pExpense:["تسجيل المصروفات","Expenses"],pPartyPay:["تحصيل الحفلات","Party payments"],pApprove:["الموافقة على الخصم والإرجاع","Approve discounts/refunds"],pDiscount:["منح خصومات","Give discounts"],pParties:["إدارة الحفلات والحجوزات","Parties & bookings"],pAttendance:["حضور الموظفين","Staff attendance"],pInventory:["المخزون","Inventory"],pMaintain:["الأعطال والجودة","Maintenance & QC"],pReport:["تقرير اليوم","Daily report"],pReportShift:["تقارير الورديات","Shift reports"],pReports:["التقارير","Reports"],pHr:["الموارد البشرية","HR"],pBranches:["الفروع والتقرير المجمّع","Branches & consolidated"],pAudit:["سجل المراجعة","Audit log"],pUsers:["إدارة المستخدمين","Manage users"],pSettings:["الإعدادات","Settings"],
+badDate:["التاريخ غير صحيح (اكتب السنة كاملة، مثل 2026)","Invalid date (type the full year, e.g. 2026)"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -2930,6 +2931,21 @@ function permSave(){
   permWrite(n?out:null);log("permissions",n+" change(s)");save();toast(t("saved"));render()}
 function permReset(){if(!can("reset")||!confirm(t("permDefConf")))return;permWrite(null);log("permissions","reset to default");save();toast(t("saved"));render()}
 {const _pm=views.usersBody;views.usersBody=function(){_pm();(window._hT||$("#view")).insertAdjacentHTML("beforeend",permCard())}}
+
+/* ============ Date/time inputs: don't re-render while the user is still typing ============ */
+(function(){
+ const typed=x=>x&&x.tagName==="INPUT"&&(x.type==="date"||x.type==="time");
+ const fire=x=>{if(!x._pend)return;x._pend=false;clearTimeout(x._tm);
+  if(x.type==="date"&&x.value){const y=+x.value.slice(0,4);if(!(y>=1990&&y<=2100)){x.value=x.defaultValue||"";try{toast(t("badDate"))}catch(_){}return}}
+  x._go=true;x.dispatchEvent(new Event("change",{bubbles:true}))};
+ document.addEventListener("change",e=>{const x=e.target;if(!typed(x))return;
+  if(x._go){x._go=false;return}
+  if(document.activeElement===x){e.stopImmediatePropagation();x._pend=true;clearTimeout(x._tm);x._tm=setTimeout(()=>fire(x),900);return}
+  if(x.type==="date"&&x.value){const y=+x.value.slice(0,4);if(!(y>=1990&&y<=2100)){e.stopImmediatePropagation();x.value=x.defaultValue||""}}
+ },true);
+ document.addEventListener("focusout",e=>{if(typed(e.target))fire(e.target)},true);
+ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&typed(e.target)){fire(e.target);e.target.blur()}},true);
+})();
 
 /* ============ PIN hashing (salted, iterated SHA-256) ============ */
 const sha256=(()=>{
