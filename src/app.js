@@ -1895,11 +1895,7 @@ function p6Alerts(){
  let h="";
  const low=S.products.filter(isLow);
  if(low.length)h+='<div class="alertbox soon">📦 '+low.length+" "+t("invLowAlert")+": "+low.map(p=>esc(pname(p))+" ("+stockOf(p)+")").join("، ")+"</div>";
- const stp=S.faults.filter(f=>f.stopped&&f.status!=="done");
- if(stp.length)h+='<div class="alertbox over">🔧 '+stp.length+" "+t("fStoppedAlert")+": "+stp.map(f=>esc(f.item)).join("، ")+"</div>";
- if(can("maintain")){const un=S.qcItems.filter(x=>x.active&&!(S.qcLogs[dayKey(Date.now())]||{})[x.id]).length;if(un)h+='<div class="alertbox soon">✅ '+un+" "+t("qcLeft")+"</div>"}
  if(can("settings")&&!(DB.meta&&DB.meta.lastDownload&&dayKey(DB.meta.lastDownload)===dayKey(Date.now())))h+='<div class="alertbox soon">💾 '+t("bkRemind")+' <button class="btn sm" onclick="bkDownload()">'+t("bkDownload")+"</button></div>"
- if(can("maintain")){const o=S.faults.filter(f=>f.status!=="done").length;if(o)h+='<div class="alertbox soon">🛠 '+o+" "+t("fOpenAlert")+"</div>"}
  return h;
 }
 function p6Card(){
