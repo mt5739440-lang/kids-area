@@ -12,6 +12,7 @@ permTitle:["صلاحيات الأدوار","Role permissions"],permNote:["اخت
 pEntry:["تسجيل دخول الأطفال","Check-in children"],pCheckout:["تسجيل الخروج","Check-out"],pLate:["غرامات التأخير","Late fees"],pGuardians:["أولياء الأمور والأطفال","Guardians & children"],pHistory:["سجل الزيارات","Visit history"],pPos:["الكافيه والألعاب (POS)","Cafe & games (POS)"],pShift:["الوردية","Shift"],pInvoices:["الفواتير","Invoices"],pExpense:["تسجيل المصروفات","Expenses"],pPartyPay:["تحصيل الحفلات","Party payments"],pApprove:["الموافقة على الخصم والإرجاع","Approve discounts/refunds"],pDiscount:["منح خصومات","Give discounts"],pParties:["إدارة الحفلات والحجوزات","Parties & bookings"],pAttendance:["حضور الموظفين","Staff attendance"],pInventory:["المخزون","Inventory"],pMaintain:["الأعطال والجودة","Maintenance & QC"],pReport:["تقرير اليوم","Daily report"],pReportShift:["تقارير الورديات","Shift reports"],pReports:["التقارير","Reports"],pHr:["الموارد البشرية","HR"],pBranches:["الفروع والتقرير المجمّع","Branches & consolidated"],pAudit:["سجل المراجعة","Audit log"],pUsers:["إدارة المستخدمين","Manage users"],pSettings:["الإعدادات","Settings"],
 badDate:["التاريخ غير صحيح (اكتب السنة كاملة، مثل 2026)","Invalid date (type the full year, e.g. 2026)"],
 regBy:["سجّله","Registered by"],
+auditSetOnly:["تغييرات الإعدادات فقط","Settings changes only"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -290,7 +291,8 @@ function render(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
  document.title=S.settings.venue;
  if(!me){return renderLogin()}
- const items=[["present","present",true],["entry","newEntry",can("entry")],["pos","posTitle",can("pos")],["shift","shiftTitle",can("shift")],["invoices","invoices",can("invoices")],["expenses","expTitle",can("expense")],["parties","partiesTitle",can("parties")],["hr","hrTitle",can("attendance")||can("hr")],["inventory","invTitle",can("inventory")],["maint","maintTitle",can("report")],["reports","reportsTitle",can("reportShift")],["guardians","guardians",can("guardians")],["settings","settings",can("settings")||can("users")],["audit","audit",can("audit")]].filter(x=>x[2]);
+ const items=[["present","present",true],["entry","newEntry",can("entry")],["pos","posTitle",can("pos")],["shift","shiftTitle",can("shift")],["invoices","invoices",can("invoices")],["expenses","expTitle",can("expense")],["parties","partiesTitle",can("parties")],["hr","hrTitle",can("attendance")||can("hr")],["inventory","invTitle",can("inventory")],["maint","maintTitle",can("report")],["reports","reportsTitle",can("reportShift")],["guardians","guardians",can("guardians")],["settings","settings",can("settings")||can("users")||can("audit")]].filter(x=>x[2]);
+ if(view==="audit"){window._st="audit";view="settings"}
  if(!items.some(x=>x[0]===view))view="present";
  $("#app").innerHTML='<header><h1>'+esc(S.settings.venue)+(S.settings.branch?" – "+esc(S.settings.branch):"")+'</h1>'+branchBadge()+'<span class="who">'+esc(me.name)+" ("+t(ROLES[me.role])+')</span><button class="btn sm" onclick="setLang(\''+(lang==="ar"?"en":"ar")+'\')">'+(lang==="ar"?"English":"عربي")+'</button><button class="btn sm" onclick="logout()">'+t("logout")+'</button></header><nav>'+
   items.map(x=>'<button class="'+(view===x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')">'+t(x[1])+"</button>").join("")+'</nav><main id="view"></main>';
@@ -780,11 +782,11 @@ function saveUser(id){
 
 /* ============ settings ============ */
 views.settings=function(){
- const tabs=[["general","settingsGeneral",can("settings")],["users","users",can("users")],["branches","brTitle",can("branches")],["backup","bkTitle",can("settings")]].filter(x=>x[2]);
+ const tabs=[["general","settingsGeneral",can("settings")],["users","users",can("users")],["branches","brTitle",can("branches")],["backup","bkTitle",can("settings")],["audit","audit",can("audit")]].filter(x=>x[2]);
  if(!tabs.length){$("#view").innerHTML="";return}
  if(!window._st||!tabs.some(x=>x[0]===window._st))window._st=tabs[0][0];
  $("#view").innerHTML='<div class="row" style="margin:0 0 12px">'+tabs.map(x=>'<button class="btn '+(window._st===x[0]?"pri":"")+'" onclick="window._st=\''+x[0]+'\';render()">'+t(x[1])+"</button>").join("")+'</div><div id="sthost"></div>';
- window._hT=$("#sthost");try{({general:views.settingsBody,users:views.usersBody,branches:views.branchesBody,backup:views.backupBody})[window._st]()}finally{window._hT=null}
+ window._hT=$("#sthost");try{({general:views.settingsBody,users:views.usersBody,branches:views.branchesBody,backup:views.backupBody,audit:views.auditBody})[window._st]()}finally{window._hT=null}
 };
 views.settingsBody=function(){
  const s=S.settings;
@@ -2347,14 +2349,15 @@ RT.cons=function(a,b){
  return {html:html,sheets:sh,pdf:html};
 };
 
-/* ---- audit log with filters + export ---- */
+/* ---- audit log with filters + export (a tab inside the Settings page) ---- */
+const SETLOG_RE=/^(settings|print settings|whatsapp templates|permissions|party settings|hr settings|edit product|new product|delete product|edit package|new package|edit coupon|new coupon|edit party package|new party package|(new|edit|rename|delete) product category|copy prices|(add|rename|delete) branch|edit user|new user|delete user|device renamed|pickup setting|quality items edit|inventory setup|clear demo data|restore backup|backup deleted)/;
 function auditList(){
  const A=window._af||(window._af={u:"",q:"",from:"",to:""}),q=A.q.toLowerCase();
- return S.audit.filter(a=>(!A.u||a.user===A.u)&&(!q||(a.action+" "+a.details).toLowerCase().includes(q))&&(!A.from||dayKey(a.ts)>=A.from)&&(!A.to||dayKey(a.ts)<=A.to)).reverse();
+ return S.audit.filter(a=>(!A.s||SETLOG_RE.test(a.action))&&(!A.u||a.user===A.u)&&(!q||(a.action+" "+a.details).toLowerCase().includes(q))&&(!A.from||dayKey(a.ts)>=A.from)&&(!A.to||dayKey(a.ts)<=A.to)).reverse();
 }
-views.audit=function(){
+views.auditBody=function(){
  const A=window._af||(window._af={u:"",q:"",from:"",to:""}),list=auditList(),users=Array.from(new Set(S.audit.map(a=>a.user))).sort();
- $("#view").innerHTML='<div class="bar"><h2>'+t("audit")+(DB.branches.length>1?" – "+esc(branchName(CUR)):"")+'</h2><div class="row" style="margin:0"><button class="btn sm" onclick="auditXlsx()">'+t("auditXlsx")+'</button><button class="btn sm" onclick="auditPdf()">'+t("auditPrint")+'</button></div></div>'+devAudit()+'<div class="card"><div class="row" style="margin:0"><label style="margin:0">'+t("auditUser")+' <select onchange="_af.u=this.value;render()"><option value="">'+t("auditAll")+"</option>"+users.map(u=>'<option '+(A.u===u?"selected ":"")+'value="'+esc(u)+'">'+esc(u)+"</option>").join("")+'</select></label><input id="aq" style="max-width:240px" placeholder="'+t("auditSearch")+'" value="'+esc(A.q)+'" onchange="_af.q=this.value;render()"><label style="margin:0">'+t("rpFrom")+' <input type="date" value="'+A.from+'" onchange="_af.from=this.value;render()"></label><label style="margin:0">'+t("rpTo")+' <input type="date" value="'+A.to+'" onchange="_af.to=this.value;render()"></label><span class="muted">'+t("auditShown")+": "+Math.min(list.length,500)+" / "+list.length+'</span></div></div><div class="card"><table><thead><tr><th>'+t("time")+"</th><th>"+t("user")+"</th><th>"+t("action")+"</th><th>"+t("details")+"</th><th>"+t("device")+"</th></tr></thead><tbody>"+
+ (window._hT||$("#view")).innerHTML='<div class="bar"><h2>'+t("audit")+(DB.branches.length>1?" – "+esc(branchName(CUR)):"")+'</h2><div class="row" style="margin:0"><button class="btn sm" onclick="auditXlsx()">'+t("auditXlsx")+'</button><button class="btn sm" onclick="auditPdf()">'+t("auditPrint")+'</button></div></div>'+devAudit()+'<div class="card"><div class="row" style="margin:0"><label style="margin:0">'+t("auditUser")+' <select onchange="_af.u=this.value;render()"><option value="">'+t("auditAll")+"</option>"+users.map(u=>'<option '+(A.u===u?"selected ":"")+'value="'+esc(u)+'">'+esc(u)+"</option>").join("")+'</select></label><input id="aq" style="max-width:240px" placeholder="'+t("auditSearch")+'" value="'+esc(A.q)+'" onchange="_af.q=this.value;render()"><label style="margin:0">'+t("rpFrom")+' <input type="date" value="'+A.from+'" onchange="_af.from=this.value;render()"></label><label style="margin:0">'+t("rpTo")+' <input type="date" value="'+A.to+'" onchange="_af.to=this.value;render()"></label><label class="opt" style="margin:0"><input type="checkbox" '+(A.s?"checked":"")+' onchange="_af.s=this.checked;render()"><span>'+t("auditSetOnly")+'</span></label><span class="muted">'+t("auditShown")+": "+Math.min(list.length,500)+" / "+list.length+'</span></div></div><div class="card"><table><thead><tr><th>'+t("time")+"</th><th>"+t("user")+"</th><th>"+t("action")+"</th><th>"+t("details")+"</th><th>"+t("device")+"</th></tr></thead><tbody>"+
  list.slice(0,500).map(a=>"<tr><td>"+fDate(a.ts)+" "+fTime(a.ts)+"</td><td>"+esc(a.user)+"</td><td>"+esc(a.action)+"</td><td>"+esc(a.details)+"</td><td>"+esc(a.dev||"")+"</td></tr>").join("")+"</tbody></table></div>";
 };
 function auditSheet(){return {name:t("audit"),head:[t("time"),t("user"),t("action"),t("details"),t("device")],rows:auditList().map(a=>[fDate(a.ts)+" "+fTime(a.ts),a.user,a.action,a.details,a.dev||""])}}
