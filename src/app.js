@@ -747,9 +747,10 @@ views.history=function(){
  const outs=S.visits.filter(v=>v.status==="out"&&dayKey(v.checkOut)===hDay);
  const invs=S.invoices.filter(i=>!i.void&&dayKey(i.createdAt)===hDay),refs=S.refunds.filter(r=>dayKey(r.at)===hDay);const rev=invs.reduce((s,i)=>s+invRevenue(i),0)-refs.reduce((s,r)=>s+r.a,0),fees=outs.reduce((s,v)=>s+v.lateFee,0),discs=invs.reduce((s,i)=>s+i.disc.amount,0),tps=invs.reduce((s,i)=>s+invTopup(i),0),pks=invs.reduce((s,i)=>s+i.lines.filter(l=>l.type==="package").length,0),pty=invs.reduce((s,i)=>s+i.lines.filter(l=>l.type==="party").reduce((a,l)=>a+l.total,0),0);
  const avg=outs.length?outs.reduce((s,v)=>s+(v.checkOut-v.checkIn)/60000,0)/outs.length:0;
- (window._hT||$("#view")).innerHTML='<div class="bar"><h2>'+t("history")+'</h2><input type="date" id="hd" style="max-width:200px" value="'+hDay+'" onchange="hDay=this.value;render()"></div><div class="kpis"><div class="kpi">'+t("entries")+"<b>"+vs.length+'</b></div><div class="kpi">'+t("exits")+"<b>"+outs.length+'</b></div><div class="kpi">'+t("revenue")+"<b>"+money(rev)+'</b></div><div class="kpi">'+t("lateFees")+"<b>"+money(fees)+'</b></div><div class="kpi">'+t("avgDur")+"<b>"+fMin(avg)+'</b></div><div class="kpi">'+t("discounts")+"<b>"+money(discs)+'</b></div><div class="kpi">'+t("pkgSold")+"<b>"+pks+'</b></div><div class="kpi">'+t("partyPay")+"<b>"+money(pty)+"</b></div></div>"+
+ const pgH=pgClamp("his",vs.length);
+ (window._hT||$("#view")).innerHTML='<div class="bar"><h2>'+t("history")+'</h2><input type="date" id="hd" style="max-width:200px" value="'+hDay+'" onchange="hDay=this.value;PG.his=0;render()"></div><div class="kpis"><div class="kpi">'+t("entries")+"<b>"+vs.length+'</b></div><div class="kpi">'+t("exits")+"<b>"+outs.length+'</b></div><div class="kpi">'+t("revenue")+"<b>"+money(rev)+'</b></div><div class="kpi">'+t("lateFees")+"<b>"+money(fees)+'</b></div><div class="kpi">'+t("avgDur")+"<b>"+fMin(avg)+'</b></div><div class="kpi">'+t("discounts")+"<b>"+money(discs)+'</b></div><div class="kpi">'+t("pkgSold")+"<b>"+pks+'</b></div><div class="kpi">'+t("partyPay")+"<b>"+money(pty)+"</b></div></div>"+
  '<div class="card"><table><thead><tr><th>#</th><th>'+t("child")+"</th><th>"+t("guardian")+"</th><th>"+t("plan")+"</th><th>"+t("checkIn")+"</th><th>"+t("checkOut")+"</th><th>"+t("lateFees")+"</th><th>"+t("total")+"</th><th>"+t("cashier")+"</th><th>"+t("status")+"</th><th></th></tr></thead><tbody>"+
- (vs.length?vs.map(v=>{const u=S.users.find(x=>x.id===v.cashier);return "<tr><td>"+v.rno+"</td><td>"+esc(C(v.childId).name)+"</td><td>"+esc(G(v.guardianId).name)+"</td><td>"+esc(pn(v))+"</td><td>"+fTime(v.checkIn)+"</td><td>"+(v.checkOut?fTime(v.checkOut):"–")+"</td><td>"+(v.lateFee?money(v.lateFee):"–")+"</td><td>"+(v.status==="out"?money(v.total):"–")+"</td><td>"+esc(u?u.name:"")+'</td><td><span class="tag '+(v.status==="in"?"ok":"open")+'">'+(v.status==="in"?t("in"):t("out"))+'</span></td><td><button class="btn sm" onclick="reprint(\''+v.id+"')\">"+t("reprint")+'</button> <button class="btn sm" onclick="waVisit(\''+v.id+"')\">💬</button></td></tr>"}).join(""):'<tr><td colspan="11" class="muted">'+t("none")+"</td></tr>")+"</tbody></table></div>";
+ (vs.length?vs.slice(pgH.from,pgH.from+AUD_PS).map(v=>{const u=S.users.find(x=>x.id===v.cashier);return "<tr><td>"+v.rno+"</td><td>"+esc(C(v.childId).name)+"</td><td>"+esc(G(v.guardianId).name)+"</td><td>"+esc(pn(v))+"</td><td>"+fTime(v.checkIn)+"</td><td>"+(v.checkOut?fTime(v.checkOut):"–")+"</td><td>"+(v.lateFee?money(v.lateFee):"–")+"</td><td>"+(v.status==="out"?money(v.total):"–")+"</td><td>"+esc(u?u.name:"")+'</td><td><span class="tag '+(v.status==="in"?"ok":"open")+'">'+(v.status==="in"?t("in"):t("out"))+'</span></td><td><button class="btn sm" onclick="reprint(\''+v.id+"')\">"+t("reprint")+'</button> <button class="btn sm" onclick="waVisit(\''+v.id+"')\">💬</button></td></tr>"}).join(""):'<tr><td colspan="11" class="muted">'+t("none")+"</td></tr>")+"</tbody></table>"+(vs.length>AUD_PS?'<div class="muted" style="text-align:center;margin-top:8px">'+pgInfo(pgH.from,vs.length)+"</div>":"")+pgPager("his",pgH.cur,pgH.pages)+"</div>";
 };
 function reprint(id){
  const v=S.visits.find(x=>x.id===id);if(!v)return;
@@ -1091,21 +1092,22 @@ function invFilter(list){
  const cmp={new:(a,b)=>b.createdAt-a.createdAt||b.no-a.no,old:(a,b)=>a.createdAt-b.createdAt||a.no-b.no,totD:(a,b)=>b.total-a.total||b.no-a.no,totA:(a,b)=>a.total-b.total||a.no-b.no,noD:(a,b)=>b.no-a.no,noA:(a,b)=>a.no-b.no}[IF.sort]||((a,b)=>b.no-a.no);
  return r.sort(cmp);
 }
-function invSet(k,v){IF[k]=v;if(k==="from"||k==="to")iDay=null;render()}
-function invReset(){IF={from:"",to:"",tf:"",tt:"",no:"",st:"all",sort:"new"};iDay=null;render()}
+function invSet(k,v){PG.inv=0;IF[k]=v;if(k==="from"||k==="to")iDay=null;render()}
+function invReset(){PG.inv=0;IF={from:"",to:"",tf:"",tt:"",no:"",st:"all",sort:"new"};iDay=null;render()}
 views.invoices=function(){
  if(!iDay&&!IF.from)iDay=dayKey(Date.now());
  const list=invFilter(S.invoices),shown=list.filter(i=>!i.void),sum=r2(shown.reduce((a,i)=>a+i.total,0));
  const df=IF.from||iDay||dayKey(Date.now()),dt=IF.to||IF.from||iDay||dayKey(Date.now());
+ const pgI=pgClamp("inv",list.length);
  const opt=(v,l,cur)=>'<option value="'+v+'" '+(cur===v?"selected":"")+">"+t(l)+"</option>";
  $("#view").innerHTML='<div class="bar"><h2>'+t("invoices")+'</h2><span class="muted">'+list.length+" • "+t("total")+" "+money(sum)+'</span></div><div class="card"><div class="fgrid"><label>'+t("invFrom")+'<input type="date" value="'+df+'" onchange="invSet(\'from\',this.value)"></label><label>'+t("invTo")+'<input type="date" value="'+dt+'" onchange="invSet(\'to\',this.value)"></label><label>'+t("invTimeFrom")+'<input type="time" value="'+IF.tf+'" onchange="invSet(\'tf\',this.value)"></label><label>'+t("invTimeTo")+'<input type="time" value="'+IF.tt+'" onchange="invSet(\'tt\',this.value)"></label><label>'+t("invNo")+'<input id="invno" placeholder="105 / 100-120 / 5,9" value="'+esc(IF.no)+'" onchange="invSet(\'no\',this.value)"></label><label>'+t("status")+'<select onchange="invSet(\'st\',this.value)">'+opt("all","invAll",IF.st)+opt("paid","paidTag",IF.st)+opt("credit","creditTag",IF.st)+opt("void","voided",IF.st)+opt("ref","refunds",IF.st)+'</select></label><label>'+t("invSort")+'<select onchange="invSet(\'sort\',this.value)">'+opt("new","sortNew",IF.sort)+opt("old","sortOld",IF.sort)+opt("noD","sortNoD",IF.sort)+opt("noA","sortNoA",IF.sort)+opt("totD","sortTotD",IF.sort)+opt("totA","sortTotA",IF.sort)+'</select></label></div><div class="row"><button class="btn sm" onclick="invReset()">'+t("invReset")+'</button></div></div><div class="card"><table><thead><tr><th>#</th><th>'+t("time")+"</th><th>"+t("cashier")+"</th><th>"+t("items")+"</th><th>"+t("total")+"</th><th>"+t("method")+"</th><th>"+t("status")+"</th><th></th></tr></thead><tbody>"+
- (list.length?list.map(i=>{
+ (list.length?list.slice(pgI.from,pgI.from+AUD_PS).map(i=>{
   const u=S.users.find(x=>x.id===i.cashier),due=dueOf(i),ref=refundedOf(i);
   const items=i.lines.map(l=>l.name+(l.qty>1?"×"+l.qty:"")).join("، ");
   const st=i.void?'<span class="tag over">'+t("voided")+"</span>":due>0?'<span class="tag soon">'+t("creditTag")+" "+money(due)+"</span>":'<span class="tag ok">'+t("paidTag")+"</span>";
   return "<tr><td>"+i.no+"</td><td>"+(df!==dt?dayKey(i.createdAt)+" ":"")+fTime(i.createdAt)+"</td><td>"+esc(u?u.name:"")+"</td><td>"+esc(items.length>46?items.slice(0,46)+"…":items)+"</td><td>"+money(i.total)+(i.disc.amount?'<div class="muted">−'+money(i.disc.amount)+"</div>":"")+"</td><td>"+(i.payments.map(p=>mLabel(p.m)+" "+money(p.a)).join("، ")||"–")+"</td><td>"+st+(ref?'<div class="muted">'+t("refunds")+" "+money(ref)+"</div>":"")+'</td><td><button class="btn sm" onclick="printInv(\''+i.id+"')\">"+t("reprint")+"</button> "+
    (!i.void&&due>0?'<button class="btn sm" onclick="collectModal(\''+i.id+"')\">"+t("collect")+"</button> ":"")+(!i.void?'<button class="btn sm" onclick="refundStart(\''+i.id+"')\">"+t("refundInv")+'</button> <button class="btn sm" onclick="voidStart(\''+i.id+"')\">"+t("voidInv")+"</button>":"")+"</td></tr>";
- }).join(""):'<tr><td colspan="8" class="muted">'+t("none")+"</td></tr>")+"</tbody></table></div>";
+ }).join(""):'<tr><td colspan="8" class="muted">'+t("none")+"</td></tr>")+"</tbody></table>"+(list.length>AUD_PS?'<div class="muted" style="text-align:center;margin-top:8px">'+pgInfo(pgI.from,list.length)+"</div>":"")+pgPager("inv",pgI.cur,pgI.pages)+"</div>";
 };
 function printInv(id){const i=S.invoices.find(x=>x.id===id);if(i)printHTML(receiptInvoice(i))}
 function collectModal(id){
@@ -2356,14 +2358,19 @@ function auditList(){
  const A=window._af||(window._af={u:"",q:"",from:"",to:""}),q=A.q.toLowerCase();
  return S.audit.filter(a=>(!A.s||SETLOG_RE.test(a.action))&&(!A.u||a.user===A.u)&&(!q||(a.action+" "+a.details).toLowerCase().includes(q))&&(!A.from||dayKey(a.ts)>=A.from)&&(!A.to||dayKey(a.ts)<=A.to)).reverse();
 }
-const AUD_PS=30;
+const AUD_PS=30,PG={inv:0,his:0};
 function auditPage(n){(window._af||(window._af={})).pg=n;render()}
-function auditPager(cur,pages){
+function pgGo(k,n){PG[k]=n;render()}
+function pgClamp(k,total){const pages=Math.max(1,Math.ceil(total/AUD_PS));if(!(PG[k]>=0))PG[k]=0;if(PG[k]>=pages)PG[k]=pages-1;return {pages:pages,from:PG[k]*AUD_PS,cur:PG[k]}}
+function pgPager(k,cur,pages){return auditPager(cur,pages,"pgGo('"+k+"',")}
+function pgInfo(from,total){return (total?from+1:0)+"–"+Math.min(from+AUD_PS,total)+" / "+total}
+function auditPager(cur,pages,fn){
+ fn=fn||"auditPage(";
  if(pages<=1)return "";
  const set=new Set([0,1,pages-2,pages-1,cur-1,cur,cur+1]),arr=[...set].filter(i=>i>=0&&i<pages).sort((a,b)=>a-b);
- let h='<div class="pager"><button class="btn sm" '+(cur>0?'onclick="auditPage('+(cur-1)+')"':"disabled")+'>‹ '+t("prev")+"</button>",last=-1;
- arr.forEach(i=>{if(last>=0&&i>last+1)h+='<span class="muted">…</span>';h+='<button class="btn sm '+(i===cur?"pri":"")+'" onclick="auditPage('+i+')">'+(i+1)+"</button>";last=i});
- return h+'<button class="btn sm" '+(cur<pages-1?'onclick="auditPage('+(cur+1)+')"':"disabled")+'>'+t("next")+" ›</button></div>"}
+ let h='<div class="pager"><button class="btn sm" '+(cur>0?'onclick="'+fn+(cur-1)+')"':"disabled")+'>‹ '+t("prev")+"</button>",last=-1;
+ arr.forEach(i=>{if(last>=0&&i>last+1)h+='<span class="muted">…</span>';h+='<button class="btn sm '+(i===cur?"pri":"")+'" onclick="'+fn+i+')">'+(i+1)+"</button>";last=i});
+ return h+'<button class="btn sm" '+(cur<pages-1?'onclick="'+fn+(cur+1)+')"':"disabled")+'>'+t("next")+" ›</button></div>"}
 views.auditBody=function(){
  const A=window._af||(window._af={u:"",q:"",from:"",to:""}),list=auditList(),pages=Math.max(1,Math.ceil(list.length/AUD_PS));
  if(!(A.pg>=0))A.pg=0;if(A.pg>=pages)A.pg=pages-1;
