@@ -13,6 +13,7 @@ pEntry:["تسجيل دخول الأطفال","Check-in children"],pCheckout:["ت
 badDate:["التاريخ غير صحيح (اكتب السنة كاملة، مثل 2026)","Invalid date (type the full year, e.g. 2026)"],
 regBy:["سجّله","Registered by"],
 auditSetOnly:["تغييرات الإعدادات فقط","Settings changes only"],
+prev:["السابق","Previous"],next:["التالي","Next"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -2355,10 +2356,20 @@ function auditList(){
  const A=window._af||(window._af={u:"",q:"",from:"",to:""}),q=A.q.toLowerCase();
  return S.audit.filter(a=>(!A.s||SETLOG_RE.test(a.action))&&(!A.u||a.user===A.u)&&(!q||(a.action+" "+a.details).toLowerCase().includes(q))&&(!A.from||dayKey(a.ts)>=A.from)&&(!A.to||dayKey(a.ts)<=A.to)).reverse();
 }
+const AUD_PS=30;
+function auditPage(n){(window._af||(window._af={})).pg=n;render()}
+function auditPager(cur,pages){
+ if(pages<=1)return "";
+ const set=new Set([0,1,pages-2,pages-1,cur-1,cur,cur+1]),arr=[...set].filter(i=>i>=0&&i<pages).sort((a,b)=>a-b);
+ let h='<div class="pager"><button class="btn sm" '+(cur>0?'onclick="auditPage('+(cur-1)+')"':"disabled")+'>‹ '+t("prev")+"</button>",last=-1;
+ arr.forEach(i=>{if(last>=0&&i>last+1)h+='<span class="muted">…</span>';h+='<button class="btn sm '+(i===cur?"pri":"")+'" onclick="auditPage('+i+')">'+(i+1)+"</button>";last=i});
+ return h+'<button class="btn sm" '+(cur<pages-1?'onclick="auditPage('+(cur+1)+')"':"disabled")+'>'+t("next")+" ›</button></div>"}
 views.auditBody=function(){
- const A=window._af||(window._af={u:"",q:"",from:"",to:""}),list=auditList(),users=Array.from(new Set(S.audit.map(a=>a.user))).sort();
- (window._hT||$("#view")).innerHTML='<div class="bar"><h2>'+t("audit")+(DB.branches.length>1?" – "+esc(branchName(CUR)):"")+'</h2><div class="row" style="margin:0"><button class="btn sm" onclick="auditXlsx()">'+t("auditXlsx")+'</button><button class="btn sm" onclick="auditPdf()">'+t("auditPrint")+'</button></div></div>'+devAudit()+'<div class="card"><div class="row" style="margin:0"><label style="margin:0">'+t("auditUser")+' <select onchange="_af.u=this.value;render()"><option value="">'+t("auditAll")+"</option>"+users.map(u=>'<option '+(A.u===u?"selected ":"")+'value="'+esc(u)+'">'+esc(u)+"</option>").join("")+'</select></label><input id="aq" style="max-width:240px" placeholder="'+t("auditSearch")+'" value="'+esc(A.q)+'" onchange="_af.q=this.value;render()"><label style="margin:0">'+t("rpFrom")+' <input type="date" value="'+A.from+'" onchange="_af.from=this.value;render()"></label><label style="margin:0">'+t("rpTo")+' <input type="date" value="'+A.to+'" onchange="_af.to=this.value;render()"></label><label class="opt" style="margin:0"><input type="checkbox" '+(A.s?"checked":"")+' onchange="_af.s=this.checked;render()"><span>'+t("auditSetOnly")+'</span></label><span class="muted">'+t("auditShown")+": "+Math.min(list.length,500)+" / "+list.length+'</span></div></div><div class="card"><table><thead><tr><th>'+t("time")+"</th><th>"+t("user")+"</th><th>"+t("action")+"</th><th>"+t("details")+"</th><th>"+t("device")+"</th></tr></thead><tbody>"+
- list.slice(0,500).map(a=>"<tr><td>"+fDate(a.ts)+" "+fTime(a.ts)+"</td><td>"+esc(a.user)+"</td><td>"+esc(a.action)+"</td><td>"+esc(a.details)+"</td><td>"+esc(a.dev||"")+"</td></tr>").join("")+"</tbody></table></div>";
+ const A=window._af||(window._af={u:"",q:"",from:"",to:""}),list=auditList(),pages=Math.max(1,Math.ceil(list.length/AUD_PS));
+ if(!(A.pg>=0))A.pg=0;if(A.pg>=pages)A.pg=pages-1;
+ const from=A.pg*AUD_PS,users=Array.from(new Set(S.audit.map(a=>a.user))).sort();
+ (window._hT||$("#view")).innerHTML='<div class="bar"><h2>'+t("audit")+(DB.branches.length>1?" – "+esc(branchName(CUR)):"")+'</h2><div class="row" style="margin:0"><button class="btn sm" onclick="auditXlsx()">'+t("auditXlsx")+'</button><button class="btn sm" onclick="auditPdf()">'+t("auditPrint")+'</button></div></div>'+devAudit()+'<div class="card"><div class="row" style="margin:0"><label style="margin:0">'+t("auditUser")+' <select onchange="_af.u=this.value;_af.pg=0;render()"><option value="">'+t("auditAll")+"</option>"+users.map(u=>'<option '+(A.u===u?"selected ":"")+'value="'+esc(u)+'">'+esc(u)+"</option>").join("")+'</select></label><input id="aq" style="max-width:240px" placeholder="'+t("auditSearch")+'" value="'+esc(A.q)+'" onchange="_af.q=this.value;_af.pg=0;render()"><label style="margin:0">'+t("rpFrom")+' <input type="date" value="'+A.from+'" onchange="_af.from=this.value;_af.pg=0;render()"></label><label style="margin:0">'+t("rpTo")+' <input type="date" value="'+A.to+'" onchange="_af.to=this.value;_af.pg=0;render()"></label><label class="opt" style="margin:0"><input type="checkbox" '+(A.s?"checked":"")+' onchange="_af.s=this.checked;_af.pg=0;render()"><span>'+t("auditSetOnly")+'</span></label><span class="muted">'+t("auditShown")+": "+(list.length?from+1:0)+"–"+Math.min(from+AUD_PS,list.length)+" / "+list.length+'</span></div></div><div class="card"><table><thead><tr><th>'+t("time")+"</th><th>"+t("user")+"</th><th>"+t("action")+"</th><th>"+t("details")+"</th><th>"+t("device")+"</th></tr></thead><tbody>"+
+ list.slice(from,from+AUD_PS).map(a=>"<tr><td>"+fDate(a.ts)+" "+fTime(a.ts)+"</td><td>"+esc(a.user)+"</td><td>"+esc(a.action)+"</td><td>"+esc(a.details)+"</td><td>"+esc(a.dev||"")+"</td></tr>").join("")+"</tbody></table>"+auditPager(A.pg,pages)+"</div>";
 };
 function auditSheet(){return {name:t("audit"),head:[t("time"),t("user"),t("action"),t("details"),t("device")],rows:auditList().map(a=>[fDate(a.ts)+" "+fTime(a.ts),a.user,a.action,a.details,a.dev||""])}}
 function auditXlsx(){if(!can("audit"))return;log("export xlsx","audit");save();downloadXlsx(t("audit")+" "+branchName(CUR)+" "+dayKey(Date.now())+".xlsx",[auditSheet()])}
