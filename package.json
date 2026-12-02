@@ -1,5 +1,17 @@
 {
-  "dependencies": {
+  "name": "system-kids-area",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SYSTEM KIDS AREA \u2014 kids play-area management app (static PWA on GitHub Pages + Supabase sync)",
+  "license": "UNLICENSED",
+  "author": "Mohamed Tarek",
+  "scripts": {
+    "test": "node tests/run-all.js"
+  },
+  "devDependencies": {
     "jsdom": "^31.0.1"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }
