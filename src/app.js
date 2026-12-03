@@ -15,6 +15,8 @@ regBy:["سجّله","Registered by"],
 auditSetOnly:["تغييرات الإعدادات فقط","Settings changes only"],
 prev:["السابق","Previous"],next:["التالي","Next"],
 audDelShown:["حذف المعروض","Delete shown"],audDelOne:["حذف هذا السجل؟","Delete this entry?"],audDelConf:["سيتم حذف # سجل نهائيًا من سجل التدقيق. ننصح بتصدير نسخة Excel أولًا. متأكد؟","# entries will be permanently deleted from the audit log. Export an Excel copy first. Sure?"],audDelFilter:["حسب الفلتر","Filter"],audDelAll:["ده كل سجل التدقيق بدون فلتر. تأكيد أخير: حذف الكل؟","This is the whole audit log (no filter). Final confirmation: delete everything?"],audDeleted:["تم حذف # سجل","# entries deleted"],audKeep:["سجل الحذف نفسه لا يُحذف","Deletion records cannot be deleted"],
+loyTitle:["نقاط الولاء", "Loyalty points"],loyHelp:["تُحتسب النقاط تلقائيًا على كل فاتورة مرتبطة بولي أمر (زيارات وباقات وكافيتيريا ومبيعات) وتُستبدل عند الدفع. النقاط مشتركة بين الفرعين، أما هذه الإعدادات فلكل فرع.", "Points are earned automatically on every invoice linked to a guardian and redeemed at payment. Points are shared across branches; these settings are per branch."],loyOn:["تفعيل نقاط الولاء", "Enable loyalty points"],loyPer:["كل كم جنيه مدفوع = نقطة", "EGP paid per point"],loyPtVal:["قيمة النقطة عند الخصم بمبلغ (ج.م)", "Point value for amount discount (EGP)"],loyRewards:["المكافآت", "Rewards"],loyRName:["اسم المكافأة", "Reward name"],loyRPts:["النقاط المطلوبة", "Points needed"],loyRVal:["قيمتها كخصم (ج.م)", "Discount value (EGP)"],loyAddR:["إضافة مكافأة", "Add reward"],loyBal:["رصيد النقاط", "Points balance"],loyPts:["نقطة", "pts"],loyRedeem:["استبدال نقاط", "Redeem points"],loyAmtOpt:["خصم مبلغ (حسب عدد النقاط)", "Amount discount (by points)"],loyAmtPts:["عدد النقاط", "Points"],loyApply:["تطبيق", "Apply"],loyRemove:["إلغاء الاستبدال", "Cancel redeem"],loyEarned:["نقاط مكتسبة", "Points earned"],loyRedeemed:["نقاط مستبدلة", "Points redeemed"],loyHist:["آخر الحركات", "Recent activity"],loyAdjLbl:["تعديل يدوي (+/- نقاط)", "Manual adjustment (+/- points)"],loyAdjWhy:["السبب", "Reason"],loyAdjBtn:["تسجيل التعديل", "Apply adjustment"],loyNotEnough:["رصيد النقاط لا يكفي", "Not enough points"],loyTooBig:["قيمة المكافأة أكبر من المبلغ المستحق", "Reward value exceeds the amount due"],loySaved:["تم حفظ إعدادات الولاء", "Loyalty settings saved"],loyBad:["راجع القيم: النقاط والجنيهات أرقام موجبة وللمكافأة اسم", "Check the values: positive numbers and a name for each reward"],loyT_earn:["اكتساب", "Earned"],loyT_redeem:["استبدال", "Redeemed"],loyT_void:["إلغاء فاتورة", "Invoice void"],loyT_refund:["مرتجع", "Refund"],loyT_adjust:["تعديل يدوي", "Adjustment"],loyDef1:["ساعة لعب مجانية", "Free play hour"],loyDef2:["مشروب مجاني", "Free drink"],
+chCmpT:["مقارنة المبيعات اليومية بالفترة السابقة", "Daily sales vs previous period"],chCur:["الفترة الحالية", "Current period"],chPrev:["الفترة السابقة (نفس عدد الأيام)", "Previous period (same length)"],chNoPrev:["لا توجد مبيعات في الفترة السابقة للمقارنة.", "No sales in the previous period to compare."],chDelta:["التغيّر عن الفترة السابقة", "Change vs previous"],chBest:["أفضل يوم", "Best day"],chWorst:["أضعف يوم", "Weakest day"],chAvgDay:["متوسط اليوم", "Daily average"],chPeakT:["ساعات الذروة (الزيارات حسب ساعة الدخول)", "Peak hours (visits by check-in hour)"],chPeakH:["ساعة الذروة", "Peak hour"],chPeakN:["زيارات في الذروة", "Visits at peak"],chAvgHr:["متوسط الساعة", "Hourly average"],chVisitsW:["زيارة", "visits"],chNone:["لا توجد بيانات في هذه الفترة.", "No data in this period."],chTable:["عرض الجدول", "Show table"],chNet:["صافي المبيعات", "Net sales"],chAvgLn:["المتوسط", "avg"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -154,7 +156,7 @@ function seed(){
 
  return s;
 }
-const SHARED=["guardians","children","subs","packages","coupons","couponUses","users","balances","walletTx"],DBKEY="ls_db2",BKKEY="ls_backups";
+const SHARED=["guardians","children","subs","packages","coupons","couponUses","users","balances","walletTx","loyaltyTx"],DBKEY="ls_db2",BKKEY="ls_backups";
 function splitState(s){const sh={},br={};Object.keys(s).forEach(k=>{(SHARED.indexOf(k)>=0?sh:br)[k]=s[k]});return {sh:sh,br:br}}
 function blankBranchState(base,zeroStock){
  const s=JSON.parse(JSON.stringify(base));
@@ -454,7 +456,7 @@ function guardianModal(gid,cb){
  const g=gid?S.guardians.find(x=>x.id===gid):null;_cb=cb||null;
  modal("<h3>"+(g?t("editGuardian"):t("newGuardian"))+'</h3><label>'+t("guardianName")+'<input id="gn" value="'+esc(g?g.name:"")+'"></label><label>'+t("phone")+'<input id="gp" inputmode="tel" dir="ltr" value="'+esc(g?g.phone:"")+'"></label><label>'+t("morePhones")+'<input id="gp2" inputmode="tel" dir="ltr" value="'+esc(g?(g.morePhones||[]).join(", "):"")+'"></label><label>'+t("notes")+'<input id="gnote" value="'+esc(g?g.notes:"")+'"></label>'+
  (g?"":"<h4>"+t("firstChild")+'</h4><label>'+t("childName")+'<input id="cn"></label><label>'+t("age")+'<input id="ca" type="number" min="0" max="17"></label><label>'+t("notes")+'<input id="cnote"></label>')+
- '<div class="row"><button class="btn pri" onclick="saveGuardian(\''+(gid||"")+'\')">'+t("save")+'</button><button class="btn" onclick="closeModal()">'+t("cancel")+"</button>"+(g&&can("reset")?'<button class="btn bad" onclick="guardianErase(\''+gid+'\')">'+t("eraseBtn")+"</button>":"")+"</div>");
+ (g?loyGBlock(gid):"")+'<div class="row"><button class="btn pri" onclick="saveGuardian(\''+(gid||"")+'\')">'+t("save")+'</button><button class="btn" onclick="closeModal()">'+t("cancel")+"</button>"+(g&&can("reset")?'<button class="btn bad" onclick="guardianErase(\''+gid+'\')">'+t("eraseBtn")+"</button>":"")+"</div>");
 }
 /* ============ حذف بيانات عميل نهائيًا (عند طلبه أو انتهاء الغرض) ============ */
 function eraseTxt(str,words,rep){if(typeof str!=="string"||!str)return str;let o=str;words.forEach(w=>{if(w&&w.length>=2)o=o.split(w).join(rep)});return o}
@@ -483,6 +485,7 @@ function guardianErase(gid){
  S.subs=(S.subs||[]).filter(x=>x.gid!==gid);
  if(S.balances)delete S.balances[gid];
  S.walletTx=(S.walletTx||[]).filter(x=>x.gid!==gid&&x.g!==gid);
+ S.loyaltyTx=(S.loyaltyTx||[]).filter(x=>x.gid!==gid);
  S.couponUses=(S.couponUses||[]).filter(x=>x.gid!==gid);
  try{localStorage.removeItem(BKKEY)}catch(e){}
  log("erase customer","#"+gid);save();closeModal();toast(t("eraseDone"));render();
@@ -842,7 +845,7 @@ function migrate(s){
  if(s.settings&&s.settings.venue==="Little Steps"){s.settings.venue="SYSTEM KIDS AREA";if(/جرين/.test(s.settings.branch||""))s.settings.branch=""}
  s.seq=s.seq||{};["visit","receipt","invoice","shift"].forEach(k=>{s.seq[k]=s.seq[k]||0});
  s.products=s.products||defaultProducts();s.invoices=s.invoices||[];s.refunds=s.refunds||[];s.shifts=s.shifts||[];
- s.packages=s.packages||defaultPackages();s.subs=s.subs||[];s.balances=s.balances||{};s.walletTx=s.walletTx||[];s.coupons=s.coupons||[];s.couponUses=s.couponUses||[];
+ s.packages=s.packages||defaultPackages();s.subs=s.subs||[];s.balances=s.balances||{};s.walletTx=s.walletTx||[];s.loyaltyTx=s.loyaltyTx||[];s.coupons=s.coupons||[];s.couponUses=s.couponUses||[];
  s.visits.forEach(v=>{if(v.prepaid===undefined){v.prepaid=false;v.invoiceId=null}if(!v.payMode)v.payMode="std"});
 }
 const pname=p=>p.name[lang]||p.name.ar;
@@ -884,10 +887,10 @@ function pCalc(){
  const sub=r2(P.lines.reduce((s,l)=>s+l.price*l.qty,0));
  const D=P.coupon?P.coupon:P.disc;let d=0;
  if(D.value>0)d=D.type==="pct"?elig*Math.min(100,D.value)/100:D.value;
- d=r2(Math.min(elig,d));return {sub:sub,d:d,total:r2(sub-d)};
+ d=r2(Math.min(elig,d));const lv=P.loy?r2(Math.max(0,Math.min(P.loy.value,elig-d))):0;return {sub:sub,d:r2(d+lv),dm:d,lv:lv,elig:elig,total:r2(sub-d-lv)};
 }
 function payOpen(o){
- P={customPrint:o.customPrint||null,title:o.title,lines:o.lines,gid:o.gid||null,print:o.print!==false,onDone:o.onDone,noDisc:!!o.noDisc,noPrepaid:!!o.noPrepaid,noCredit:!!o.noCredit,coupon:null,disc:{type:"pct",value:0,reason:"",by:null,open:false},rows:[]};
+ P={customPrint:o.customPrint||null,title:o.title,lines:o.lines,gid:o.gid||null,print:o.print!==false,onDone:o.onDone,noDisc:!!o.noDisc,noPrepaid:!!o.noPrepaid,noCredit:!!o.noCredit,coupon:null,loy:null,disc:{type:"pct",value:0,reason:"",by:null,open:false},rows:[]};
  P.rows=[{m:"cash",a:pCalc().total}];payRender();
 }
 function payRender(){
@@ -896,7 +899,7 @@ function payRender(){
  const methods=PAYM.concat(P.gid&&!P.noCredit?["credit"]:[]);
  const cpn=P.noDisc?"":P.coupon?'<div class="line"><span>'+t("couponLbl")+" "+esc(P.coupon.code)+'</span><button class="btn sm" onclick="removeCoupon()">'+t("removeCoupon")+"</button></div>":'<div class="row" style="margin:0 0 8px;flex-wrap:nowrap"><input id="cpn" placeholder="'+t("couponLbl")+'"><button class="btn sm" onclick="applyCoupon()">'+t("applyCoupon")+"</button></div>";
  const man=(P.noDisc||P.coupon)?"":(dOn?'<div class="grid2" style="gap:8px"><label>'+t("discount")+'<select id="dt" onchange="pDisc()"><option value="pct" '+(P.disc.type==="pct"?"selected":"")+'>%</option><option value="amt" '+(P.disc.type==="amt"?"selected":"")+">"+t("egp")+'</option></select></label><label>'+t("value")+'<input id="dv" type="number" min="0" step="0.5" value="'+(P.disc.value||"")+'" oninput="pDisc()"></label></div><label>'+t("discReason")+'<input id="dr" value="'+esc(P.disc.reason)+'" oninput="pDisc()"></label>':'<button class="btn sm" onclick="pAskDisc()">'+t("discount")+" ("+t("needSup")+")</button>");
- modal("<h3>"+esc(P.title)+"</h3>"+P.lines.map(l=>'<div class="line"><span>'+esc(l.name)+(l.qty>1?" ×"+l.qty:"")+"</span><span>"+money(l.price*l.qty)+"</span></div>").join("")+"<hr>"+cpn+man+
+ modal("<h3>"+esc(P.title)+"</h3>"+P.lines.map(l=>'<div class="line"><span>'+esc(l.name)+(l.qty>1?" ×"+l.qty:"")+"</span><span>"+money(l.price*l.qty)+"</span></div>").join("")+"<hr>"+cpn+loyBlk()+man+
  '<div class="line"><span>'+t("subtotal")+'</span><span id="psub"></span></div><div class="line"><span>'+t("discount")+'</span><span id="pdisc"></span></div><div class="line"><span>'+t("total")+'</span><span class="tot" id="ptot"></span></div><h4>'+t("payMethods")+"</h4>"+
  P.rows.map((r,i)=>'<div class="grid2" style="gap:8px;margin-bottom:6px"><select onchange="pRow('+i+",'m',this.value)\">"+methods.map(m=>'<option value="'+m+'" '+(r.m===m?"selected":"")+">"+mLabel(m)+"</option>").join("")+'</select><div class="row" style="margin:0;flex-wrap:nowrap"><input type="number" min="0" step="0.5" id="pa_'+i+'" value="'+r.a+'" oninput="pRow('+i+",'a',this.value)\"><button class=\"btn sm\" onclick=\"pFill("+i+')">'+t("fill")+"</button>"+(P.rows.length>1?'<button class="btn sm" onclick="pDel('+i+')">✕</button>':"")+"</div></div>").join("")+
  '<div class="row" style="margin-top:0"><button class="btn sm" onclick="pAddRow()">'+t("addMethod")+'</button></div><div class="line"><span>'+t("remaining")+'</span><b id="prem"></b></div><label class="opt"><input type="checkbox" id="ppr" '+(P.print?"checked":"")+"><span>"+t("printReceipt")+'</span></label><div class="row"><button class="btn ok" onclick="payConfirm()">'+t("confirmPay")+'</button><button class="btn" onclick="payCancel()">'+t("cancel")+"</button></div>");
@@ -928,7 +931,8 @@ function payCancel(){P=null;closeModal()}
 function payConfirm(){
  const c=pCalc(),sh=curShift();
  if(!sh){payCancel();requireShift();return}
- if(c.d>0&&!P.coupon){
+ if(P.loy&&c.lv<P.loy.value-0.005){toast(t("loyTooBig"));P.loy=null;if(P.rows.length===1)P.rows[0].a=pCalc().total;payRender();return}
+ if(c.dm>0&&!P.coupon){
   if(!P.disc.reason.trim()){toast(t("needReason"));return}
   if(!P.disc.by){if(can("discount"))P.disc.by=me;else{toast(t("needSup"));return}}
  }
@@ -936,12 +940,13 @@ function payConfirm(){
  if(Math.abs(paid-c.total)>0.005){toast(t("payMismatch"));return}
  const now=Date.now(),credit=r2(P.rows.filter(r=>r.m==="credit").reduce((s,r)=>s+r.a,0));
  const disc=P.coupon?{type:P.coupon.type,value:P.coupon.value,amount:c.d,reason:t("couponLbl")+" "+P.coupon.code,by:null}:{type:P.disc.type,value:P.disc.value,amount:c.d,reason:P.disc.reason.trim(),by:P.disc.by?P.disc.by.id:null};
+ if(P.loy){const lr=t("loyTitle")+" "+P.loy.name;disc.reason=(disc.reason?disc.reason+" + ":"")+lr;if(!(c.dm>0)){disc.type="amt";disc.value=c.lv}}
  const inv={id:uid(),no:nextNo("invoice"),cashier:me.id,createdAt:now,shift:sh.id,
   lines:P.lines.map(l=>({type:l.type,name:l.name,qty:l.qty,price:l.price,total:r2(l.price*l.qty),ret:0,pid:l.pid||null,ovBy:l.ovBy||null})),
   sub:c.sub,disc:disc,total:c.total,coupon:P.coupon?P.coupon.code:null,
   payments:P.rows.filter(r=>r.m!=="credit"&&r.a>0).map(r=>({m:r.m,a:r2(r.a),shift:sh.id,at:now})),
   creditAmt:credit,gid:P.gid,visitIds:[],void:null};
- S.invoices.push(inv);stockDeduct(inv);
+ S.invoices.push(inv);stockDeduct(inv);loyPost(inv);
  if(P.coupon){const cc=S.coupons.find(x=>x.code===P.coupon.code);if(cc)cc.used=(cc.used||0)+1;S.couponUses.push({code:P.coupon.code,gid:P.gid,inv:inv.id,at:now})}
  log("invoice","#"+inv.no+" total "+inv.total+(c.d>0?" disc "+c.d+" ("+disc.reason+")":"")+" "+inv.payments.map(p=>p.m+":"+p.a).join(",")+(credit?" credit:"+credit:""));save();
  const cb=P.onDone,cp=P.customPrint,pr=$("#ppr").checked;P=null;closeModal();
@@ -962,6 +967,7 @@ function receiptInvoice(inv){
  h+=rw(t("total"),money(inv.total),true);
  inv.payments.forEach(p=>{h+=rw(mLabel(p.m),money(p.a))});
  if(dueOf(inv)>0)h+=rw(t("due")+" ("+t("m_credit")+")",money(dueOf(inv)),true);
+ if(inv.gid&&(inv.loyEarn||inv.loyRedeem)){h+="<hr>";if(inv.loyRedeem)h+=rw(t("loyRedeemed")+" ("+esc(inv.loyRedeem.name)+")","-"+inv.loyRedeem.pts);if(inv.loyEarn)h+=rw(t("loyEarned"),"+"+inv.loyEarn);h+=rw(t("loyBal"),loyBal(inv.gid))}
  return h+'<hr><div class="c">'+esc(u?u.name:"")+"</div><div class=\"c\">"+t("thanks")+"</div>";
 }
 
@@ -1132,7 +1138,7 @@ function voidDo(id,ap){
  const now=Date.now();
  i.void={by:me.id,approvedBy:ap,at:now,reason:reason,shift:curShift().id};
  (i.visitIds||[]).forEach(vid=>{const v=S.visits.find(x=>x.id===vid);if(v&&v.status==="in"&&v.invoiceId===i.id){v.prepaid=false;v.invoiceId=null}});
- stockRestore(i);
+ stockRestore(i);loyVoid(i);
  const sub=S.subs.find(s=>s.invoiceId===i.id);if(sub)sub.status="void";
  if(i.coupon){const cc=S.coupons.find(x=>x.code===i.coupon);if(cc)cc.used=Math.max(0,(cc.used||0)-1);S.couponUses=S.couponUses.filter(u=>u.inv!==i.id)}
  log("void invoice","#"+i.no+" "+reason);save();closeModal();render();
@@ -1155,6 +1161,7 @@ function refundDo(){
  if(!reason){toast(t("needReason"));return}
  if(!requireShift())return;
  S.refunds.push({id:uid(),inv:r.i.id,items:r.items,a:r.amt,m:$("#rm").value,reason:reason,by:me.id,approvedBy:window._rf.ap,at:Date.now(),shift:curShift().id});
+ loyRefund(r.i.id,r.amt);
  r.items.forEach(x=>{r.i.lines[x.k].ret=(r.i.lines[x.k].ret||0)+x.q});stockRefund(r.i,r.items);
  log("refund","invoice #"+r.i.no+" "+r.amt+" "+reason);save();closeModal();render();
 }
@@ -1484,7 +1491,7 @@ function bkCancelDo(id,ap){
  if(!b||b.status!=="confirmed")return;if(!reason){toast(t("needReason"));return}
  const refund=(document.querySelector('input[name="bcm"]:checked')||{}).value==="refund"&&bkPaid(b)>0,m=$("#bcp").value;
  if(refund&&!requireShift())return;
- if(refund)b.payments.forEach(p=>S.refunds.push({id:uid(),inv:p.inv,items:[],a:p.a,m:m,reason:reason,by:me.id,approvedBy:ap,at:Date.now(),shift:curShift().id}));
+ if(refund)b.payments.forEach(p=>{loyRefund(p.inv,p.a);S.refunds.push({id:uid(),inv:p.inv,items:[],a:p.a,m:m,reason:reason,by:me.id,approvedBy:ap,at:Date.now(),shift:curShift().id})});
  b.status="cancelled";b.cancel={by:me.id,approvedBy:ap,at:Date.now(),reason:reason,refund:refund,method:refund?m:null};
  log("cancel booking","#"+b.no+" "+reason+(refund?" refund "+bkPaid(b):" kept"));save();closeModal();render();toast(t("saved"));
 }
@@ -1980,6 +1987,49 @@ function barSvg(labels,vals,w){
  const max=Math.max.apply(null,vals.concat([1])),n=vals.length||1,bw=Math.max(8,Math.min(70,Math.floor((w||560)/n)-6)),H=140;
  return '<svg viewBox="0 0 '+n*(bw+6)+" "+(H+34)+'" style="width:100%;max-width:'+Math.max(320,n*(bw+6))+'px;direction:ltr" role="img">'+vals.map((v,i)=>{const h=Math.round(v/max*H),x=i*(bw+6);return '<rect x="'+x+'" y="'+(H-h+14)+'" width="'+bw+'" height="'+h+'" rx="3" fill="var(--pri)"/><text x="'+(x+bw/2)+'" y="'+(H-h+10)+'" font-size="9" text-anchor="middle" fill="var(--muted)">'+(v?Math.round(v):"")+'</text><text x="'+(x+bw/2)+'" y="'+(H+28)+'" font-size="9" text-anchor="middle" fill="var(--muted)">'+esc(labels[i])+"</text>"}).join("")+"</svg>";
 }
+
+/* ---- رسوم بيانية للوحة المتابعة: ساعات الذروة + مقارنة المبيعات اليومية بالفترة السابقة ---- */
+const chHr=h=>{const ar=lang==="ar",x=h%12||12;return x+(h<12?(ar?"ص":"a"):(ar?"م":"p"))};
+const chNice=m=>{if(m<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(m))),f=m/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e};
+function chGrid(x0,W,H,top,nm,fmt){let o="";[0,.5,1].forEach(f=>{const y=top+H-Math.round(f*H);o+='<line x1="'+x0+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="var(--line,#e3e7f0)" stroke-width="1"/><text x="'+(x0-6)+'" y="'+(y+3)+'" font-size="10" text-anchor="end" fill="var(--muted,#667)">'+fmt(nm*f)+"</text>"});return o}
+function peakChart(D){
+ const hrs=[];for(let h=0;h<24;h++)if(D.hours[h]||(h>=10&&h<=22))hrs.push(h);
+ const vals=hrs.map(h=>D.hours[h]),tot=vals.reduce((a,b)=>a+b,0);
+ if(!tot)return '<div class="muted">'+t("chNone")+"</div>";
+ const max=Math.max.apply(null,vals),avg=tot/hrs.length,nm=chNice(max),n=hrs.length,bw=Math.max(14,Math.min(40,Math.floor(620/n)-6)),gap=6,x0=34,H=150,top=22,W=x0+n*(bw+gap)+4;
+ const rank=vals.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]),topS={};rank.slice(0,3).forEach(r=>{if(r[0]>0)topS[r[1]]=1});
+ let svg='<svg viewBox="0 0 '+W+" "+(top+H+30)+'" style="width:100%;min-width:'+Math.round(W*.8)+'px;max-width:'+Math.round(W*1.5)+'px;direction:ltr" role="img" aria-label="'+esc(t("chPeakT"))+'">'+chGrid(x0,W,H,top,nm,v=>Math.round(v));
+ vals.forEach((v,i)=>{const h=Math.round(v/nm*H),x=x0+i*(bw+gap)+gap/2,y=top+H-h,hot=topS[i];
+  svg+='<g><title>'+chHr(hrs[i])+" – "+chHr((hrs[i]+1)%24)+": "+v+" "+t("chVisitsW")+'</title><rect x="'+x+'" y="'+(h?y:top+H-1)+'" width="'+bw+'" height="'+(h||1)+'" rx="3" fill="var(--pri,#5b4bdb)" fill-opacity="'+(hot?1:.4)+'"/>'+(hot?'<text x="'+(x+bw/2)+'" y="'+(y-4)+'" font-size="11" font-weight="700" text-anchor="middle" fill="var(--ink,#1c2340)">'+v+"</text>":"")+'<text x="'+(x+bw/2)+'" y="'+(top+H+16)+'" font-size="10" text-anchor="middle" fill="var(--muted,#667)">'+chHr(hrs[i])+"</text></g>"});
+ const ay=top+H-Math.round(avg/nm*H);
+ svg+='<line x1="'+x0+'" x2="'+W+'" y1="'+ay+'" y2="'+ay+'" stroke="var(--muted,#667)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="'+(W-2)+'" y="'+(ay-4)+'" font-size="10" text-anchor="end" fill="var(--muted,#667)">'+t("chAvgLn")+" "+avg.toFixed(1)+"</text></svg>";
+ const ph=hrs[rank[0][1]];
+ return '<div class="kpis">'+kpi(t("chPeakH"),chHr(ph))+kpi(t("chPeakN"),max)+kpi(t("chAvgHr"),avg.toFixed(1))+'</div><div style="overflow-x:auto;direction:ltr">'+svg+"</div>";
+}
+function cmpChart(D,Pv){
+ const cur=D.list.map(d=>d.net),prv=Pv.list.map(d=>d.net),n=cur.length,sc=cur.reduce((a,b)=>a+b,0),sp=prv.reduce((a,b)=>a+b,0);
+ const hasP=sp!==0,max=Math.max.apply(null,cur.concat(hasP?prv:[]).concat([1])),nm=chNice(max);
+ const bw=Math.max(5,Math.min(24,Math.floor(620/n/(hasP?2:1))-2)),gw=(hasP?2*bw+2:bw)+(n>20?3:8),x0=44,H=160,top=24,W=x0+n*gw+4;
+ let bi=0,wi=0;cur.forEach((v,i)=>{if(v>cur[bi])bi=i;if(v<cur[wi])wi=i});
+ const pct=(a,b)=>b?Math.round((a-b)/Math.abs(b)*100):null,sg=p=>p===null?"—":(p>0?"+":"")+p+"%",ar=p=>p===null?"":p>0?"▲ ":p<0?"▼ ":"";
+ let svg='<svg viewBox="0 0 '+W+" "+(top+H+30)+'" style="width:100%;min-width:'+Math.round(W*.8)+'px;max-width:'+Math.round(W*1.5)+'px;direction:ltr" role="img" aria-label="'+esc(t("chCmpT"))+'">'+chGrid(x0,W,H,top,nm,v=>Math.round(v));
+ const step=Math.ceil(n/14);
+ cur.forEach((v,i)=>{const x=x0+i*gw+3,hc=Math.round(v/nm*H),hp=Math.round(prv[i]/nm*H),p=pct(v,prv[i]);
+  svg+="<g><title>"+esc(D.list[i].d)+" — "+t("chCur")+": "+money(v)+(hasP?" | "+t("chPrev")+" ("+esc(Pv.list[i].d)+"): "+money(prv[i])+" | "+sg(p):"")+"</title>";
+  if(hasP)svg+='<rect x="'+x+'" y="'+(top+H-Math.max(hp,0))+'" width="'+bw+'" height="'+Math.max(hp,1)+'" rx="2" fill="var(--muted,#8a93ad)" fill-opacity=".45"/>';
+  const cx=x+(hasP?bw+2:0);
+  svg+='<rect x="'+cx+'" y="'+(top+H-Math.max(hc,0))+'" width="'+bw+'" height="'+Math.max(hc,1)+'" rx="2" fill="var(--pri,#5b4bdb)"/>';
+  if((i===bi||i===wi)&&n>1)svg+='<text x="'+(cx+bw/2)+'" y="'+(top+H-Math.max(hc,0)-4)+'" font-size="10" font-weight="700" text-anchor="middle" fill="var(--ink,#1c2340)">'+Math.round(v)+"</text>";
+  if(i%step===0)svg+='<text x="'+(x+(hasP?bw+1:bw/2))+'" y="'+(top+H+16)+'" font-size="10" text-anchor="middle" fill="var(--muted,#667)">'+esc(shortD(D.list[i].d))+"</text>";
+  svg+="</g>"});
+ svg+="</svg>";
+ const dl=pct(sc,sp),avg=n?r2(sc/n):0;
+ const leg='<div class="row" style="margin:0 0 8px;gap:14px"><span><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" fill="var(--pri,#5b4bdb)"/></svg> '+t("chCur")+"</span>"+(hasP?'<span><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" fill="var(--muted,#8a93ad)" fill-opacity=".45"/></svg> '+t("chPrev")+"</span>":"")+"</div>";
+ const kp='<div class="kpis">'+kpi(t("chNet"),money(sc))+(hasP?kpi(t("chDelta"),ar(dl)+sg(dl)):"")+kpi(t("chBest"),n?shortD(D.list[bi].d)+" • "+money(cur[bi]):"—")+kpi(t("chWorst"),n?shortD(D.list[wi].d)+" • "+money(cur[wi]):"—")+kpi(t("chAvgDay"),money(avg))+"</div>";
+ const tb={head:[t("rpDate"),t("chCur"),t("chPrev"),t("chDelta")],rows:D.list.map((d,i)=>[d.d,cur[i],hasP?prv[i]:"",hasP?sg(pct(cur[i],prv[i])):""])};
+ return kp+leg+'<div style="overflow-x:auto">'+svg+"</div>"+(hasP?"":'<div class="muted">'+t("chNoPrev")+"</div>")+"<details><summary>"+t("chTable")+"</summary>"+rptTable(tb)+"</details>";
+}
+
 const CATS=["visit","late","cafe","game","package","party","other"];
 const shortD=d=>d.slice(5).replace("-","/");
 
@@ -1991,7 +2041,7 @@ RT.dash=function(a,b){
  const kp='<div class="kpis">'+kpi(t("rpNet"),money(T.net))+kpi(t("rpInv"),T.inv)+kpi(t("rpVisitsN"),T.visits)+kpi(t("rpAvgVisit"),money(per))+kpi(t("rpDisc"),money(T.disc))+kpi(t("rpRef"),money(T.refunds))+kpi(t("rpCredit"),money(T.credit))+"</div>";
  const pay={title:t("rpNet")+" – "+t("m_cash")+" / "+t("m_card")+" / "+t("m_wallet"),head:[t("rpCash"),t("rpCard"),t("rpWallet"),t("rpCredit")],rows:[[T.cash,T.card,T.wallet,T.credit]]};
  const cats={title:t("rpCat"),head:[t("category"),t("rpTotal")],rows:CATS.slice(0,-1).concat(pcatsCustom().map(c=>c.id),["other"]).filter(k=>D.cat[k]).map(k=>[k==="cafe"||k==="game"?pcatName(k):CATS.includes(k)?t("c_"+k):pcatName(k),D.cat[k]]).concat([[t("rpTotal"),r2(Object.keys(D.cat).reduce((s,k)=>s+D.cat[k],0))]]),total:true};
- const html=kp+'<div class="card"><h3>'+t("rpPerDay")+"</h3>"+barSvg(D.list.map(d=>shortD(d.d)),D.list.map(d=>d.net))+'</div><div class="card"><h3>'+t("rpPeak")+"</h3>"+barSvg(hrs.map(h=>String(h)),hrs.map(h=>D.hours[h]))+"</div>"+rptTable(pay)+rptTable(cats);
+ const html=kp+'<div class="card"><h3>'+t("chCmpT")+"</h3>"+cmpChart(D,repData(addDays(a,-D.list.length),addDays(a,-1)))+'</div><div class="card"><h3>'+t("chPeakT")+"</h3>"+peakChart(D)+"</div>"+rptTable(pay)+rptTable(cats);
  return {html:html,sheets:[{name:t("rp_dash"),head:[t("rpTotal"),""],rows:[[t("rpNet"),T.net],[t("rpInv"),T.inv],[t("rpVisitsN"),T.visits],[t("rpAvgVisit"),per],[t("rpDisc"),T.disc],[t("rpRef"),T.refunds],[t("rpCredit"),T.credit],[t("rpCash"),T.cash],[t("rpCard"),T.card],[t("rpWallet"),T.wallet]]},{name:t("rpCat"),head:cats.head,rows:cats.rows,total:true},{name:t("rpPeak"),head:[t("rpHour"),t("rpKids")],rows:hrs.map(h=>[h+":00",D.hours[h]])}],pdf:kp+rptTable(pay)+rptTable(cats)};
 };
 RT.sales=function(a,b){
@@ -2602,7 +2652,7 @@ function lrCard(){
 function lrWipe(){
  if(!can("reset"))return;if(!confirm(t("lrWipeSure")))return;
  makeBackup("pre");syncOut();
- const empty=o=>Object.keys(o).forEach(k=>{if(["guardians","children","subs","coupons","couponUses","walletTx"].indexOf(k)>=0)o[k]=[];if(k==="balances")o[k]={}});
+ const empty=o=>Object.keys(o).forEach(k=>{if(["guardians","children","subs","coupons","couponUses","walletTx","loyaltyTx"].indexOf(k)>=0)o[k]=[];if(k==="balances")o[k]={}});
  empty(DB.shared);
  DB.branches.forEach(b=>{DB.byBranch[b.id]=blankBranchState(DB.byBranch[b.id],true)});
  S=compose(CUR);migrate(S);log("clear demo data","launch");save();toast(t("lrWiped"));render();
@@ -2957,6 +3007,64 @@ function prnTest(){
  prnSave();const ts=Date.now();
  printHTML(rcptHead(t("prnTest"),"000",ts)+'<div class="r"><span>'+t("prnSample")+'</span><span class="b">'+money(123.5)+'</span></div><div class="r"><span>'+t("prnSample")+' 2</span><span>'+money(40)+'</span></div><hr><div class="c">'+prnFoot()+"</div>")}
 {const _pr3=views.settingsBody;views.settingsBody=function(){_pr3();(window._hT||$("#view")).insertAdjacentHTML("beforeend",prnCard())}}
+
+/* ============ نقاط الولاء: تُكتسب على الفواتير وتُستبدل عند الدفع ============ */
+function loyCfg(){return Object.assign({on:true,per:10,ptVal:0.5,rewards:[{id:"lr1",name:t("loyDef1"),pts:100,value:60},{id:"lr2",name:t("loyDef2"),pts:40,value:20}]},S.settings.loy||{})}
+function loyBal(gid){return(S.loyaltyTx||[]).reduce((a,x)=>x.gid===gid?a+x.pts:a,0)}
+function loyAdd(gid,pts,type,inv,note){if(!gid||!pts)return;S.loyaltyTx=S.loyaltyTx||[];S.loyaltyTx.push({id:uid(),gid:gid,pts:pts,type:type,inv:inv||null,at:Date.now(),by:me?me.id:null,note:note||""})}
+function loyPost(inv){
+ if(!inv.gid)return;const cfg=loyCfg();
+ if(P&&P.loy){loyAdd(inv.gid,-P.loy.pts,"redeem",inv.id,P.loy.name);inv.loyRedeem={pts:P.loy.pts,value:P.loy.value,name:P.loy.name}}
+ if(!cfg.on)return;
+ const tp=inv.lines.reduce((s,l)=>s+(l.type==="topup"?l.price*l.qty:0),0),base=Math.max(0,r2(inv.total-tp)),pts=Math.floor(base/Math.max(1,cfg.per));
+ if(pts>0){loyAdd(inv.gid,pts,"earn",inv.id);inv.loyEarn=pts}
+}
+function loyVoid(i){if(!i.gid)return;if(i.loyEarn)loyAdd(i.gid,-(i.loyEarn-(i.loyRev||0)),"void",i.id);if(i.loyRedeem)loyAdd(i.gid,i.loyRedeem.pts,"void",i.id,i.loyRedeem.name)}
+function loyRefund(invId,amt){const i=S.invoices.find(x=>x.id===invId);if(!i||!i.gid||!i.loyEarn)return;const pts=Math.min(Math.floor(amt/Math.max(1,loyCfg().per)),i.loyEarn-(i.loyRev||0));if(pts>0){loyAdd(i.gid,-pts,"refund",i.id);i.loyRev=(i.loyRev||0)+pts}}
+function loyBlk(){
+ const cfg=loyCfg();if(!P.gid||!cfg.on||P.noDisc)return "";const bal=loyBal(P.gid);if(bal<=0&&!P.loy)return "";
+ if(P.loy)return '<div class="line"><span>🎁 '+esc(P.loy.name)+" (−"+P.loy.pts+" "+t("loyPts")+")</span><button class=\"btn sm\" onclick=\"loyRemove()\">"+t("loyRemove")+"</button></div>";
+ const rs=cfg.rewards.filter(r=>r.pts<=bal);
+ return '<div class="muted">🎁 '+t("loyBal")+": <b>"+bal+"</b> "+t("loyPts")+'</div><div class="row" style="margin:4px 0 8px;flex-wrap:nowrap"><select id="loyr">'+rs.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+" — "+r.pts+" "+t("loyPts")+" → "+money(r.value)+"</option>").join("")+'<option value="amt">'+t("loyAmtOpt")+'</option></select><input id="loya" type="number" min="1" step="1" placeholder="'+t("loyAmtPts")+'" style="max-width:110px"><button class="btn sm" onclick="loyApply()">'+t("loyApply")+"</button></div>"}
+function loyApply(){
+ const cfg=loyCfg(),bal=loyBal(P.gid),sel=$("#loyr").value,c=pCalc(),avail=r2(c.elig-c.dm);let pts,value,name;
+ if(sel==="amt"){pts=Math.floor(parseFloat(norm($("#loya").value))||0);if(pts<1)return;if(pts>bal){toast(t("loyNotEnough"));return}
+  if(cfg.ptVal<=0)return;if(r2(pts*cfg.ptVal)>avail)pts=Math.floor(avail/cfg.ptVal);if(pts<1){toast(t("loyTooBig"));return}
+  value=r2(pts*cfg.ptVal);name=t("loyAmtOpt").replace(/\s*\(.*\)/,"")}
+ else{const r=cfg.rewards.find(x=>x.id===sel);if(!r)return;if(r.pts>bal){toast(t("loyNotEnough"));return}if(r.value>avail+0.005){toast(t("loyTooBig"));return}pts=r.pts;value=r.value;name=r.name}
+ P.loy={pts:pts,value:value,name:name};if(P.rows.length===1)P.rows[0].a=pCalc().total;payRender();
+}
+function loyRemove(){P.loy=null;if(P.rows.length===1)P.rows[0].a=pCalc().total;payRender()}
+function loyGBlock(gid){
+ const bal=loyBal(gid),tx=(S.loyaltyTx||[]).filter(x=>x.gid===gid).sort((a,b)=>b.at-a.at).slice(0,8);
+ return "<h4>🎁 "+t("loyTitle")+'</h4><div class="line"><span>'+t("loyBal")+"</span><b>"+bal+" "+t("loyPts")+"</b></div>"+
+  (tx.length?'<div class="muted">'+t("loyHist")+"</div>"+tx.map(x=>'<div class="line"><span>'+fDate(x.at)+" • "+t("loyT_"+x.type)+(x.note?" – "+esc(x.note):"")+"</span><span dir=\"ltr\">"+(x.pts>0?"+":"")+x.pts+"</span></div>").join(""):"")+
+  (can("users")?'<div class="muted" style="margin-top:6px">'+t("loyAdjLbl")+'</div><div class="row" style="flex-wrap:nowrap"><input id="lj" type="number" step="1" placeholder="+10 / -10" style="max-width:110px"><input id="ljn" placeholder="'+t("loyAdjWhy")+'"><button class="btn sm" onclick="loyAdjust(\''+gid+'\')">'+t("loyAdjBtn")+"</button></div>":"")}
+function loyAdjust(gid){
+ if(!can("users"))return;const n=Math.trunc(parseFloat(norm($("#lj").value))||0),why=$("#ljn").value.trim();
+ if(!n)return;if(!why){toast(t("needReason"));return}
+ if(loyBal(gid)+n<0){toast(t("loyNotEnough"));return}
+ loyAdd(gid,n,"adjust",null,why);log("loyalty adjust",G(gid).name+" "+(n>0?"+":"")+n+" ("+why+")");save();guardianModal(gid,_cb);
+}
+function loyCard(){
+ if(!can("settings"))return "";window._ly=null;return loyCardHtml(loyCfg())}
+function loyCardHtml(c){
+ return '<div class="card" id="loycard"><h3>🎁 '+t("loyTitle")+'</h3><div class="muted">'+t("loyHelp")+'</div><label class="opt"><input type="checkbox" id="ly_on" '+(c.on?"checked":"")+'><span>'+t("loyOn")+'</span></label><div class="fgrid"><label>'+t("loyPer")+'<input id="ly_per" type="number" min="1" step="1" value="'+c.per+'"></label><label>'+t("loyPtVal")+'<input id="ly_pv" type="number" min="0" step="0.05" value="'+c.ptVal+'"></label></div><h4>'+t("loyRewards")+"</h4>"+
+  c.rewards.map((r,i)=>'<div class="fgrid"><label>'+t("loyRName")+'<input id="ly_n'+i+'" value="'+esc(r.name)+'"></label><label>'+t("loyRPts")+'<input id="ly_p'+i+'" type="number" min="1" step="1" value="'+r.pts+'"></label><label>'+t("loyRVal")+'<input id="ly_v'+i+'" type="number" min="0" step="0.5" value="'+r.value+'"></label><button class="btn sm bad" onclick="loyDel('+i+')">'+t("delete")+"</button></div>").join("")+
+  '<div class="row"><button class="btn sm" onclick="loyAddR()">'+t("loyAddR")+'</button><button class="btn pri" onclick="loySave()">'+t("save")+"</button></div></div>"}
+function loyRead(){
+ const c=window._ly||JSON.parse(JSON.stringify(loyCfg()));c.on=$("#ly_on").checked;c.per=parseFloat(norm($("#ly_per").value));c.ptVal=parseFloat(norm($("#ly_pv").value));
+ c.rewards.forEach((r,i)=>{r.name=$("#ly_n"+i).value.trim();r.pts=parseInt(norm($("#ly_p"+i).value),10);r.value=parseFloat(norm($("#ly_v"+i).value))});window._ly=c;return c}
+function loyRepaint(){const e=$("#loycard");if(e)e.outerHTML=loyCardHtml(window._ly)}
+function loyAddR(){loyRead();window._ly.rewards.push({id:uid(),name:"",pts:50,value:10});loyRepaint()}
+function loyDel(i){loyRead();window._ly.rewards.splice(i,1);loyRepaint()}
+function loySave(){
+ if(!can("settings"))return;const c=loyRead();
+ if(!(c.per>=1)||!(c.ptVal>=0)||c.rewards.some(r=>!r.name||!(r.pts>=1)||!(r.value>=0))){toast(t("loyBad"));return}
+ const old=loyCfg();S.settings.loy={on:c.on,per:c.per,ptVal:c.ptVal,rewards:c.rewards.map(r=>({id:r.id,name:r.name,pts:r.pts,value:r.value}))};
+ log("loyalty settings",chgTxt({on:old.on,per:old.per,ptVal:old.ptVal,rewards:old.rewards.map(r=>r.name+"/"+r.pts+"/"+r.value).join(", ")},{on:c.on,per:c.per,ptVal:c.ptVal,rewards:c.rewards.map(r=>r.name+"/"+r.pts+"/"+r.value).join(", ")},{on:t("loyOn"),per:t("loyPer"),ptVal:t("loyPtVal"),rewards:t("loyRewards")}));
+ window._ly=null;save();toast(t("loySaved"));render()}
+{const _ly0=views.settingsBody;views.settingsBody=function(){_ly0();(window._hT||$("#view")).insertAdjacentHTML("beforeend",loyCard())}}
 
 /* ============ Role permissions editor (admin) ============ */
 const PERM_LIST=[["entry","pEntry"],["checkout","pCheckout"],["late","pLate"],["guardians","pGuardians"],["history","pHistory"],["pos","pPos"],["shift","pShift"],["invoices","pInvoices"],["expense","pExpense"],["partyPay","pPartyPay"],["approve","pApprove"],["discount","pDiscount"],["parties","pParties"],["attendance","pAttendance"],["inventory","pInventory"],["maintain","pMaintain"],["report","pReport"],["reportShift","pReportShift"],["reports","pReports"],["hr","pHr"],["branches","pBranches"],["audit","pAudit"],["users","pUsers"],["settings","pSettings"]];
