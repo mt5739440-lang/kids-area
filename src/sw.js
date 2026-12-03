@@ -1,6 +1,6 @@
 /* SYSTEM KIDS AREA — app-shell cache so the app opens even without internet.
    Only same-origin files are cached; Supabase requests (other origin) are never touched. */
-const VER="ka-v54";
+const VER="ka-v55";
 const SHELL=["./","index.html","styles.css","app.js","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(VER).then(c=>Promise.all(SHELL.map(f=>c.add(f).catch(()=>0)))).then(()=>self.skipWaiting()))});  // one missing file no longer blocks the install
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VER).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

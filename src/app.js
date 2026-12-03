@@ -220,7 +220,7 @@ function closeModal(){const m=$("#modal");m.hidden=true;m.innerHTML=""}
 function calc(v,now){
  const el=Math.max(0,Math.floor((now-v.checkIn)/60000));
  if(v.payMode==="pkg"){
-  const units=Math.max(1,Math.ceil(el/30)),mins=units*30,use=Math.min(mins,pkgAvail(v.guardianId)),extra=mins-use;
+  const units=Math.max(1,Math.ceil(Math.max(0,el-(S.settings.graceMin||0))/30)),mins=units*30,use=Math.min(mins,pkgAvail(v.guardianId)),extra=mins-use;
   return {el:el,late:0,sug:0,base:r2(extra/30*openRate()),units:units,pkg:{mins:mins,use:use,extra:extra}};
  }
  if(v.planType==="open"){const units=Math.max(1,Math.ceil(el/30));return {el:el,late:0,sug:0,base:units*v.rate,units:units}}
