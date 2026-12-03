@@ -42,7 +42,7 @@ name:["الاسم","Name"],role:["الدور","Role"],active:["مفعّل","Acti
 pin4:["الرقم السري (4 أرقام)","PIN (4 digits)"],badPin:["الرقم السري يجب أن يكون 4 أرقام","PIN must be 4 digits"],dupPin:["الرقم السري مستخدم","PIN already used"],
 venue:["اسم المكان","Venue name"],branch:["اسم الفرع","Branch name"],graceMin:["سماحية التأخير (دقائق)","Late grace (minutes)"],alertMin:["تنبيه قبل الانتهاء (دقائق)","Alert before end (minutes)"],
 lateFeePer15:["الغرامة المقترحة لكل 15 دقيقة تأخير","Suggested fee per 15 min late"],plansTitle:["الباقات والأسعار","Plans & prices"],minutes:["الدقائق","Minutes"],price:["السعر","Price"],
-openRate:["سعر النصف ساعة (الوقت المفتوح)","Price per 30 min (open)"],resetDemo:["إعادة تعيين البيانات التجريبية","Reset demo data"],resetSure:["سيتم مسح كل البيانات الحالية. متابعة؟","All current data will be erased. Continue?"],
+rate:["سعر الساعة","Hourly rate"],openRate:["سعر النصف ساعة (الوقت المفتوح)","Price per 30 min (open)"],resetDemo:["إعادة تعيين البيانات التجريبية","Reset demo data"],resetSure:["سيتم مسح كل البيانات الحالية. متابعة؟","All current data will be erased. Continue?"],
 roleCashier:["كاشير","Cashier"],roleSupervisor:["مشرف الفرع","Branch supervisor"],roleOps:["مدير العمليات","Operations manager"],roleAdmin:["الإدارة العليا","Senior management"],
 time:["الوقت","Time"],action:["الإجراء","Action"],details:["التفاصيل","Details"],
 rcptEntry:["إيصال دخول","Entry receipt"],rcptExit:["إيصال خروج","Exit receipt"],rcptNo:["رقم","No."],expectedExit:["الخروج المتوقع","Expected exit"],
@@ -89,7 +89,8 @@ const loc=()=>lang==="ar"?"ar-EG-u-nu-latn":"en-GB";
 const TZ="Africa/Cairo";
 const fTime=ts=>new Date(ts).toLocaleTimeString(loc(),{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:true});
 const fDate=ts=>new Date(ts).toLocaleDateString(loc(),{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"});
-const dayKey=ts=>new Date(ts).toLocaleDateString("en-CA",{timeZone:TZ});
+const DK_F=new Intl.DateTimeFormat("en-US",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"});
+const dayKey=ts=>{const d=new Date(ts);if(isNaN(d))return "Invalid Date";const o={};DK_F.formatToParts(d).forEach(x=>{o[x.type]=x.value});return o.year+"-"+o.month+"-"+o.day};
 const money=n=>new Intl.NumberFormat(loc(),{maximumFractionDigits:2}).format(n||0)+" "+t("egp");
 const fDur=sec=>{const s=Math.abs(Math.floor(sec));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;const p=n=>String(n).padStart(2,"0");return (h?h+":":"")+p(m)+":"+p(x)};
 const fMin=m=>{m=Math.round(m);const h=Math.floor(m/60);return h?(h+(lang==="ar"?" س ":"h ")+(m%60)+(lang==="ar"?" د":"m")):(m+(lang==="ar"?" د":"m"))};
@@ -131,16 +132,15 @@ function seed(){
  s.partyPkgs=defaultPartyPkgs();
  const mkInv=(id,amt,name,ago)=>{const at=now-ago*m;s.invoices.push({id:id,no:++s.seq.invoice,cashier:"u1",createdAt:at,shift:"sh0",lines:[{type:"party",name:name,qty:1,price:amt,total:amt,ret:0}],sub:amt,disc:{type:"pct",value:0,amount:0,reason:"",by:null},total:amt,payments:[{m:"cash",a:amt,shift:"sh0",at:at}],creditAmt:0,gid:null,visitIds:[],void:null});return at};
  const a1=mkInv("i1",500,"عربون حفلة #1 – آدم",200),a2=mkInv("i2",600,"عربون حفلة #2 – ليلى",150);
- const dk=ts=>new Date(ts).toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"});
- s.bookings.push({id:"bk1",no:++s.seq.booking,name:"محمد حسن",phone:"01112223334",gid:"g3",child:"آدم",age:8,date:dk(now+86400000),start:"17:00",end:"19:30",kids:15,pkg:"pp1",pkgName:s.partyPkgs[0].name,perChild:150,includes:s.partyPkgs[0].includes.slice(),extras:[{name:"ديكور إضافي",price:250}],cake:"ديكور سيارات",notes:"",discount:0,payments:[{inv:"i1",a:500,at:a1,by:"u1"}],status:"confirmed",check:{},createdAt:a1,createdBy:"u1"});
- s.bookings.push({id:"bk2",no:++s.seq.booking,name:"سارة علي",phone:"01223456789",gid:"g2",child:"ليلى",age:5,date:dk(now),start:"19:00",end:"21:00",kids:12,pkg:"pp1",pkgName:s.partyPkgs[0].name,perChild:150,includes:s.partyPkgs[0].includes.slice(),extras:[],cake:"ديكور فراشات",notes:"",discount:0,payments:[{inv:"i2",a:600,at:a2,by:"u1"}],status:"confirmed",check:{},createdAt:a2,createdBy:"u1"});
+ s.bookings.push({id:"bk1",no:++s.seq.booking,name:"محمد حسن",phone:"01112223334",gid:"g3",child:"آدم",age:8,date:dayKey(now+86400000),start:"17:00",end:"19:30",kids:15,pkg:"pp1",pkgName:s.partyPkgs[0].name,perChild:150,includes:s.partyPkgs[0].includes.slice(),extras:[{name:"ديكور إضافي",price:250}],cake:"ديكور سيارات",notes:"",discount:0,payments:[{inv:"i1",a:500,at:a1,by:"u1"}],status:"confirmed",check:{},createdAt:a1,createdBy:"u1"});
+ s.bookings.push({id:"bk2",no:++s.seq.booking,name:"سارة علي",phone:"01223456789",gid:"g2",child:"ليلى",age:5,date:dayKey(now),start:"19:00",end:"21:00",kids:12,pkg:"pp1",pkgName:s.partyPkgs[0].name,perChild:150,includes:s.partyPkgs[0].includes.slice(),extras:[],cake:"ديكور فراشات",notes:"",discount:0,payments:[{inv:"i2",a:600,at:a2,by:"u1"}],status:"confirmed",check:{},createdAt:a2,createdBy:"u1"});
  s.employees=[{id:"e1",name:"أحمد سعيد",job:"كاشير",phone:"01000000001",hireDate:"2025-03-01",wage:200,shift:"m",active:true,notes:""},
   {id:"e2",name:"منى فؤاد",job:"مشرفة فرع",phone:"01000000002",hireDate:"2024-09-01",wage:260,shift:"m",active:true,notes:""},
   {id:"e3",name:"هدى علي",job:"عاملة نظافة",phone:"01000000003",hireDate:"2025-06-15",wage:170,shift:"e",active:true,notes:""},
   {id:"e4",name:"كريم حسن",job:"منظّم حفلات",phone:"01000000004",hireDate:"2025-01-10",wage:220,shift:"e",active:true,notes:""},
   {id:"e5",name:"سلمى مجدي",job:"موظفة ألعاب",phone:"01000000005",hireDate:"2025-08-01",wage:180,shift:"m",active:true,notes:""}];
  s.seq.emp=5;
- const td=dk(now),ym0=td.slice(0,7);
+ const td=dayKey(now),ym0=td.slice(0,7);
  for(let i=-8;i<=8;i++){const k=addDays(td,i);s.roster[k]={};s.employees.forEach(e=>{s.roster[k][e.id]=e.shift})}
  for(let i=-5;i<=-1;i++){const k=addDays(td,i);s.attendance[k]={};s.employees.forEach(e=>{
   if(e.id==="e5"&&i>=-2)return;
@@ -280,7 +280,8 @@ function receiptExit(v){
  h+='<div class="r"><span>'+t("checkIn")+'</span><span>'+fTime(v.checkIn)+'</span></div><div class="r"><span>'+t("checkOut")+'</span><span>'+fTime(v.checkOut)+'</span></div><div class="r"><span>'+t("duration")+'</span><span>'+fMin(dur)+'</span></div><div class="r"><span>'+t("plan")+'</span><span>'+esc(pn(v))+"</span></div></div><hr>";
  h+=(v.payMode==="pkg"?'<div class="r"><span>'+t("fromPackage")+'</span><span>'+fMin(v.pkgMins||0)+"</span></div>":'<div class="r"><span>'+t("planPrice")+'</span><span>'+esc(money(v.price))+"</span></div>");
  if(v.lateFee>0)h+='<div class="r"><span>'+t("late")+" ("+fMin(v.lateMin)+')</span><span>'+esc(money(v.lateFee))+"</span></div>";
- h+='<div class="r b"><span>'+t("total")+'</span><span>'+esc(money(v.total))+'</span></div><hr><div class="c">'+t("thanks")+"</div>";
+ vItems(v).forEach(x=>{h+='<div class="r"><span>'+esc(x.name)+(x.qty>1?" ×"+x.qty:"")+'</span><span>'+esc(money(x.qty*x.price))+"</span></div>"});
+ h+='<div class="r b"><span>'+t("total")+'</span><span>'+esc(money((v.total||0)+(v.itemsTotal||0)))+'</span></div><hr><div class="c">'+t("thanks")+"</div>";
  return h;
 }
 
@@ -473,6 +474,9 @@ function guardianErase(gid){
   (b.bookings||[]).forEach(bk=>{if(bk.gid===gid||(bk.phone&&phonesOf(g).indexOf(bk.phone)>=0)){bk.name=rep;bk.phone="";bk.child="";bk.note="";delete bk.gid;if(bk.notes)bk.notes=""}});
   (b.visits||[]).forEach(v=>{if(v.note)v.note=eraseTxt(v.note,words,rep);if(v.lateNote)v.lateNote=eraseTxt(v.lateNote,words,rep)});
   (b.audit||[]).forEach(a=>{a.details=eraseTxt(a.details,words,rep)});
+  (b.refunds||[]).forEach(r=>{if(r.reason)r.reason=eraseTxt(r.reason,words,rep)});
+  (b.invoices||[]).forEach(inv=>{if(inv.disc&&inv.disc.reason)inv.disc.reason=eraseTxt(inv.disc.reason,words,rep)});
+  (b.bookings||[]).forEach(bk=>{if(bk.cancel&&bk.cancel.reason)bk.cancel.reason=eraseTxt(bk.cancel.reason,words,rep)});
  });
  S.guardians=S.guardians.filter(x=>x.id!==gid);
  S.children=S.children.filter(c=>c.guardianId!==gid);
@@ -515,16 +519,6 @@ views.guardians=function(){
  $("#view").innerHTML='<div class="bar"><h2>'+t("guardians")+'</h2><div class="row"><input id="gq" style="max-width:300px" placeholder="'+t("searchGuardian")+'" oninput="guardianRows()"><button class="btn pri" onclick="guardianModal(\'\')">'+t("newGuardian")+'</button>'+(can("reports")?'<button class="btn" onclick="gcXlsx()">'+t("rpXlsx")+'</button><button class="btn" onclick="gcPdf()">'+t("rpPdf")+'</button>':"")+'</div></div><div id="grows"></div>';
  guardianRows();
 };
-function guardianRows(){
- const q=norm(($("#gq")||{}).value||"");
- const list=(q?guardianMatches(q):S.guardians.slice().sort((a,b)=>a.name.localeCompare(b.name,"ar"))).slice(0,60);
- $("#grows").innerHTML=list.length?list.map(g=>{
-  const kids=S.children.filter(c=>c.guardianId===g.id);
-  return '<div class="card"><div class="bar"><div><b>'+esc(g.name)+'</b> <span dir="ltr" class="muted">'+esc(phonesTxt(g))+'</span>'+(g.notes?'<div class="muted">'+esc(g.notes)+"</div>":"")+'</div><button class="btn sm" onclick="guardianModal(\''+g.id+"')\">"+t("edit")+"</button></div>"+
-   kids.map(c=>'<div class="line"><span>'+esc(c.name)+" • "+c.age+" "+t("years")+(c.notes?' <span class="muted">('+esc(c.notes)+")</span>":"")+'</span><span><span class="muted">'+S.visits.filter(v=>v.childId===c.id).length+" "+t("visitsCount")+'</span> <button class="btn sm" onclick="childModal(\''+g.id+"','"+c.id+"')\">"+t("edit")+"</button></span></div>").join("")+
-   '<div class="row"><button class="btn sm" onclick="childModal(\''+g.id+"','')\">"+t("addChild")+"</button></div></div>";
- }).join(""):'<div class="muted">'+t("none")+"</div>";
-}
 
 /* ============ check-out ============ */
 function checkoutModal(id,ts){
@@ -976,8 +970,8 @@ let K={cat:"all",cart:[],gid:null,ov:{},showOut:false};
 views.pos=function(){posRender()};
 function posRender(){
  const cq=K.cart.reduce((a,c)=>a+c.qty,0);
-  const outN=S.products.filter(p=>p.active&&tracked(p)&&stockOf(p)<=0).length;
- const items=S.products.filter(p=>p.active&&(K.cat==="all"||p.cat===K.cat)&&(K.showOut||!tracked(p)||stockOf(p)>0));
+  const outN=S.products.filter(p=>p.active&&tracked(p)&&itemsFree(p)<=0).length;
+ const items=S.products.filter(p=>p.active&&(K.cat==="all"||p.cat===K.cat)&&(K.showOut||!tracked(p)||itemsFree(p)>0));
  let total=0;
  const cart=K.cart.map(c=>{const p=S.products.find(x=>x.id===c.id);if(!p)return "";total+=p.price*c.qty;
   return '<div class="line"><span>'+esc(pname(p))+'</span><span><button class="btn sm" onclick="cartQty(\''+c.id+'\',-1)">−</button> <b>'+c.qty+'</b> <button class="btn sm" onclick="cartQty(\''+c.id+'\',1)">+</button> '+money(p.price*c.qty)+"</span></div>"}).join("");
@@ -1751,8 +1745,8 @@ function payCalc(ym,e){
 function payLines(ym){return S.payrolls[ym]?S.payrolls[ym].lines:S.employees.map(e=>payCalc(ym,e)).filter((l,i)=>S.employees[i].active||l.present+l.paidLeave+(l.offPaid||0)>0)}
 hrTabs.payroll=function(){
  const ym=HR.month,pr=S.payrolls[ym],lines=payLines(ym);
- const tot=k=>r2(lines.reduce((s,l)=>s+l[k],0));
- $("#hrbody").innerHTML=monthBar()+`<div class="card"><div class="bar"><h3>${t("t_payroll")} ${ym} ${pr?'<span class="tag ok">'+t("payApproved")+"</span>":""}</h3><div class="row" style="margin:0">${pr?(can("reset")?`<button class="btn sm" onclick="payReopen()">${t("payReopen")}</button>`:""):`<button class="btn sm ok" onclick="payApprove()">${t("payApprove")}</button>`}<button class="btn sm" onclick="payPrintSheet()">${t("printSheet")}</button></div></div><table style="min-width:900px"><thead><tr><th>${t("empName")}</th><th>${t("dailyWage")}</th><th>${t("payDays")}</th><th>${t("payPaidLeave")}</th><th>${t("payOff")}</th><th>${t("payAbsent")}</th><th>${t("payGross")}</th><th>${t("payBonus")}</th><th>${t("payPen")}</th><th>${t("payAdv")}</th><th>${t("payNet")}</th><th></th></tr></thead><tbody>${lines.map(l=>{const pd=pr&&pr.paid&&pr.paid[l.emp];return `<tr><td><b>${esc(l.name)}</b></td><td>${money(l.wage)}</td><td>${l.present}</td><td>${l.paidLeave}</td><td>${l.offPaid||0}</td><td>${l.absent}</td><td>${money(l.gross)}</td><td>${l.bonus?"+"+money(l.bonus):"–"}</td><td>${l.pen?"−"+money(l.pen):"–"}</td><td>${l.adv?"−"+money(l.adv):"–"}</td><td><b style="color:${l.net<0?"var(--bad)":"inherit"}">${money(l.net)}</b>${l.net<0?'<div class="muted">'+t("negNet")+"</div>":""}</td><td><button class="btn sm" onclick="paySlip('${l.emp}')">${t("paySlip")}</button> ${pr?(pd?'<span class="tag ok">'+t("payPaidTag")+"</span>":`<button class="btn sm ok" onclick="payPaid('${l.emp}')">${t("payMarkPaid")}</button>`):""}</td></tr>`}).join("")||'<tr><td colspan="11" class="muted">'+t("noEmployees")+"</td></tr>"}<tr><td><b>${t("payTotal")}</b></td><td></td><td></td><td></td><td></td><td><b>${money(tot("gross"))}</b></td><td>${money(tot("bonus"))}</td><td>${money(tot("pen"))}</td><td>${money(tot("adv"))}</td><td><b>${money(tot("net"))}</b></td><td></td></tr></tbody></table>${pr?'<div class="muted">'+t("approvedBy")+" "+esc((S.users.find(u=>u.id===pr.by)||{name:""}).name)+" • "+fDate(pr.at)+"</div>":""}</div>`;
+ const tot=k=>r2(lines.reduce((s,l)=>s+(l[k]||0),0));
+ $("#hrbody").innerHTML=monthBar()+`<div class="card"><div class="bar"><h3>${t("t_payroll")} ${ym} ${pr?'<span class="tag ok">'+t("payApproved")+"</span>":""}</h3><div class="row" style="margin:0">${pr?(can("reset")?`<button class="btn sm" onclick="payReopen()">${t("payReopen")}</button>`:""):`<button class="btn sm ok" onclick="payApprove()">${t("payApprove")}</button>`}<button class="btn sm" onclick="payPrintSheet()">${t("printSheet")}</button></div></div><table style="min-width:900px"><thead><tr><th>${t("empName")}</th><th>${t("dailyWage")}</th><th>${t("payDays")}</th><th>${t("payPaidLeave")}</th><th>${t("payOff")}</th><th>${t("payAbsent")}</th><th>${t("payGross")}</th><th>${t("payBonus")}</th><th>${t("payPen")}</th><th>${t("payAdv")}</th><th>${t("payNet")}</th><th></th></tr></thead><tbody>${lines.map(l=>{const pd=pr&&pr.paid&&pr.paid[l.emp];return `<tr><td><b>${esc(l.name)}</b></td><td>${money(l.wage)}</td><td>${l.present}</td><td>${l.paidLeave}</td><td>${l.offPaid||0}</td><td>${l.absent}</td><td>${money(l.gross)}</td><td>${l.bonus?"+"+money(l.bonus):"–"}</td><td>${l.pen?"−"+money(l.pen):"–"}</td><td>${l.adv?"−"+money(l.adv):"–"}</td><td><b style="color:${l.net<0?"var(--bad)":"inherit"}">${money(l.net)}</b>${l.net<0?'<div class="muted">'+t("negNet")+"</div>":""}</td><td><button class="btn sm" onclick="paySlip('${l.emp}')">${t("paySlip")}</button> ${pr?(pd?'<span class="tag ok">'+t("payPaidTag")+"</span>":`<button class="btn sm ok" onclick="payPaid('${l.emp}')">${t("payMarkPaid")}</button>`):""}</td></tr>`}).join("")||'<tr><td colspan="12" class="muted">'+t("noEmployees")+"</td></tr>"}<tr><td><b>${t("payTotal")}</b></td><td></td><td></td><td></td><td></td><td></td><td><b>${money(tot("gross"))}</b></td><td>${money(tot("bonus"))}</td><td>${money(tot("pen"))}</td><td>${money(tot("adv"))}</td><td><b>${money(tot("net"))}</b></td><td></td></tr></tbody></table>${pr?'<div class="muted">'+t("approvedBy")+" "+esc((S.users.find(u=>u.id===pr.by)||{name:""}).name)+" • "+fDate(pr.at)+"</div>":""}</div>`;
 };
 function payApprove(){
  const ym=HR.month;if(S.payrolls[ym])return;
@@ -1763,7 +1757,7 @@ function payApprove(){
 function payReopen(){const ym=HR.month;if(!S.payrolls[ym]||!can("reset"))return;if(!confirm(t("confirmDel")))return;delete S.payrolls[ym];log("reopen payroll",ym);save();render()}
 function payPaid(eid){const pr=S.payrolls[HR.month];if(!pr)return;pr.paid[eid]={at:Date.now(),by:me.id};log("payroll paid",empN(eid)+" "+HR.month);save();render()}
 function payPrintSheet(){
- const ym=HR.month,lines=payLines(ym),tot=k=>r2(lines.reduce((s,l)=>s+l[k],0));
+ const ym=HR.month,lines=payLines(ym),tot=k=>r2(lines.reduce((s,l)=>s+(l[k]||0),0));
  printA4("<h1>"+esc(S.settings.venue)+"</h1><h2>"+t("t_payroll")+" – "+ym+"</h2><table><tr><th>"+t("empName")+"</th><th>"+t("dailyWage")+"</th><th>"+t("payDays")+"</th><th>"+t("payPaidLeave")+"</th><th>"+t("payOff")+"</th><th>"+t("payGross")+"</th><th>"+t("payBonus")+"</th><th>"+t("payPen")+"</th><th>"+t("payAdv")+"</th><th>"+t("payNet")+"</th></tr>"+lines.map(l=>"<tr><td>"+esc(l.name)+"</td><td>"+money(l.wage)+"</td><td>"+l.present+"</td><td>"+l.paidLeave+"</td><td>"+(l.offPaid||0)+"</td><td>"+money(l.gross)+"</td><td>"+money(l.bonus)+"</td><td>"+money(l.pen)+"</td><td>"+money(l.adv)+"</td><td><b>"+money(l.net)+"</b></td></tr>").join("")+"<tr><th>"+t("payTotal")+"</th><td></td><td></td><td></td><td></td><th>"+money(tot("gross"))+"</th><th>"+money(tot("bonus"))+"</th><th>"+money(tot("pen"))+"</th><th>"+money(tot("adv"))+"</th><th>"+money(tot("net"))+'</th></tr></table><div class="sig"><div>'+t("signStaff")+"</div><div>"+t("approvedBy")+"</div></div>");
 }
 function paySlip(eid){
@@ -1810,7 +1804,7 @@ function stockMove(p,d,type,ref,note){const b=stockOf(p);p.stock=Math.max(0,b+d)
 function stockDeduct(inv){inv.lines.forEach(l=>{const p=l.pid&&S.products.find(x=>x.id===l.pid);if(p&&tracked(p)){const act=-stockMove(p,-l.qty,"sale","#"+inv.no,"");l.ded=act;if(l.ovBy&&act<l.qty){const lg=S.stockLog[S.stockLog.length-1];lg.note=t("ovAppr")+": "+(l.qty-act)}}})}
 function stockRestore(inv){inv.lines.forEach(l=>{const p=l.pid&&S.products.find(x=>x.id===l.pid);if(p&&tracked(p)&&l.ded>0){stockMove(p,l.ded,"void","#"+inv.no);l.ded=0}})}
 function stockRefund(inv,items){items.forEach(x=>{const l=inv.lines[x.k],p=l.pid&&S.products.find(z=>z.id===l.pid);if(p&&tracked(p)&&l.ded>0){const q=Math.min(x.q,l.ded);stockMove(p,q,"refund","#"+inv.no);l.ded-=q}})}
-function cartStockOk(id,qty){const p=S.products.find(x=>x.id===id);return !p||!tracked(p)||qty<=stockOf(p)}
+function cartStockOk(id,qty){const p=S.products.find(x=>x.id===id);return !p||!tracked(p)||qty<=(typeof itemsFree==="function"?itemsFree(p):stockOf(p))}
 const MV={sale:"invSale",void:"invVoid",refund:"invRefund",in:"invIn",adj:"invAdj"};
 views.inventory=function(){
  const rows=S.products.map(p=>{
@@ -2411,7 +2405,7 @@ Object.assign(D,{
  syEmpty:["القاعدة فارغة: ارفع البيانات من الجهاز الأول أولًا","Database is empty: upload from the first device first"],
  syConfUp:["سيتم رفع كل بيانات هذا الجهاز للقاعدة. متابعة؟","Upload all data from this device? Continue?"],
  syConfJoin:["سيتم استبدال بيانات هذا الجهاز ببيانات القاعدة. متابعة؟","This device's data will be replaced by the database. Continue?"],
- syWarn:["كل جهاز يدخل بحساب Supabase خاص به (لكل فرع حساب، وللإدارة حساب). الرموز السرية للتطبيق ما زالت محفوظة كنص داخل البيانات.","Each device signs in with its own Supabase account. App PINs are still stored as plain text inside the data."]
+ syWarn:["كل جهاز يدخل بحساب Supabase خاص به (لكل فرع حساب، وللإدارة حساب). الرموز السرية للتطبيق محفوظة بتجزئة أحادية الاتجاه (hash + salt) وليست نصًا صريحًا، لكنها 4 أرقام فقط.","Each device signs in with its own Supabase account. App PINs are stored as one-way salted hashes, not plain text, but they are only 4 digits."]
 });
 const SYK="ls_sync",SYQ="ls_sync_q",SYH="ls_sync_h";
 function syLoad(k,d){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v||d}catch(e){return d}}
@@ -2521,7 +2515,9 @@ async function syRun(){
 function syKick(){if(!SY.on)return;clearTimeout(syTm);syTm=setTimeout(syRun,1500)}
 function syChipTxt(){const n=Object.keys(SYQQ).length;const m={ok:"● "+t("syOk"),pend:"⏳ "+t("syPend")+" ("+n+")",off:"⚠ "+t("syOffl")+(n?" ("+n+")":""),auth:"⚠ "+t("syAuth")};return m[SYSTAT]||""}
 function syChip(){return SY.on?'<span class="who" id="sychip">'+syChipTxt()+"</span>":""}
-function syPaint(){const e=document.getElementById("sychip");if(e)e.textContent=syChipTxt();const c=document.getElementById("sycard");if(c&&me&&can("settings")&&!(document.activeElement&&/INPUT/.test(document.activeElement.tagName)))c.outerHTML=syCard()}
+function hdrH(){const hd=document.querySelector("header");if(hd)document.documentElement.style.setProperty("--hh",hd.offsetHeight+"px")}
+try{window.addEventListener("resize",hdrH);window.addEventListener("orientationchange",hdrH)}catch(e){}
+function syPaint(){const e=document.getElementById("sychip");if(e){e.textContent=syChipTxt();hdrH()}const c=document.getElementById("sycard");if(c&&me&&can("settings")&&!(document.activeElement&&/INPUT/.test(document.activeElement.tagName)))c.outerHTML=syCard()}
 function syFields(){const g=i=>($("#"+i)?$("#"+i).value.trim():"");return {url:g("syu"),key:g("syk"),email:g("sye"),pw:$("#syp")?$("#syp").value:""}}
 function syMsg(m){const e=$("#symsg");if(e)e.textContent=m;else toast(m)}
 async function syCheck(f){
@@ -2765,7 +2761,8 @@ function tblLabels(){
  document.querySelectorAll("#view table").forEach(tb=>{
   const hs=[...tb.querySelectorAll("thead th")].map(h=>h.textContent.trim());if(!hs.length)return;
   tb.classList.add("rt");
-  tb.querySelectorAll("tbody tr").forEach(tr=>{if(tr.dataset.l)return;[...tr.children].forEach((td,i)=>{if(td.tagName==="TD"&&td.colSpan===1)td.setAttribute("data-l",hs[i]||"")});tr.dataset.l="1"});
+  tb.querySelectorAll("tbody tr").forEach(tr=>{if(tr.dataset.l)return;const f=tr.children[0],tot=f&&[t("payTotal"),t("total")].includes(f.textContent.trim());
+   [...tr.children].forEach((td,i)=>{if(td.tagName==="TD"&&td.colSpan===1)td.setAttribute("data-l",tot&&i===0?"":(hs[i]||""))});if(tot)tr.classList.add("rtot");tr.dataset.l="1"});
  });
 }
 let _tl=0;try{new MutationObserver(()=>{if(_tl)return;_tl=requestAnimationFrame(()=>{_tl=0;tblLabels()})}).observe(document.body,{childList:true,subtree:true})}catch(e){}
