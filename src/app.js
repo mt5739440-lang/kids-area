@@ -203,7 +203,7 @@ function save(){
  try{const a=JSON.parse(localStorage.getItem(BKKEY)||"[]");while(a.length){a.shift();try{localStorage.setItem(BKKEY,JSON.stringify(a))}catch(e){}try{localStorage.setItem(DBKEY,txt);return}catch(e){}}}catch(e){}
  toast("تعذّر الحفظ في المتصفح");
 }
-function log(action,details){S.audit.push({ts:Date.now(),user:me?me.name:"-",action:action,details:details||"",dev:devLabel()});if(S.audit.length>5000)S.audit.shift()}
+function log(action,details){S.audit.push({id:uid(),ts:Date.now(),user:me?me.name:"-",action:action,details:details||"",dev:devLabel()});if(S.audit.length>5000)S.audit.shift()}
 let me=(()=>{try{const id=sessionStorage.getItem("ls_user");return id?S.users.find(u=>u.id===id&&u.active)||null:null}catch(e){return null}})();
 function bindBranch(){if(!me)return;let b=me.branch==="all"?CUR:me.branch;if(!DB.branches.some(x=>x.id===b))b=DB.branches[0].id;if(b!==CUR)enterBranch(b)}
 bindBranch();
@@ -816,7 +816,7 @@ function resetDemo(){if(!confirm(t("resetSure")))return;DB=freshDB();CUR="b1";S=
 
 /* ============ audit ============ */
 views.audit=function(){
- const list=S.audit.slice(-200).reverse();
+ const list=S.audit.slice().sort((a,b)=>b.ts-a.ts).slice(0,200);
  $("#view").innerHTML="<h2>"+t("audit")+'</h2><div class="card"><table><thead><tr><th>'+t("time")+"</th><th>"+t("user")+"</th><th>"+t("action")+"</th><th>"+t("details")+"</th></tr></thead><tbody>"+
  list.map(a=>"<tr><td>"+fDate(a.ts)+" "+fTime(a.ts)+"</td><td>"+esc(a.user)+"</td><td>"+esc(a.action)+"</td><td>"+esc(a.details)+"</td></tr>").join("")+"</tbody></table></div>";
 };
@@ -835,6 +835,8 @@ function defaultPartyPkgs(){return [
  {id:"pp1",name:{ar:"باقة أساسية",en:"Basic party"},perChild:150,includes:["عصير وساندوتش للأطفال","منظّم حفلة وأنشطة","تزيين القاعة"],active:true},
  {id:"pp2",name:{ar:"باقة مميزة",en:"Premium party"},perChild:220,includes:["بوفيه ضيافة","منظّم حفلة وألعاب","تزيين القاعة","ديكور بثيم الحفلة"],active:true}]}
 function partySettingsDefaults(){return {hallName:"قاعة الحفلات",partyBuffer:30,depositPct:30,partyTerms:"1) يتم تأكيد الحجز بسداد العربون.\n2) يُسدَّد المبلغ المتبقي قبل نهاية الحفلة أو حسب الاتفاق.\n3) أي زيادة في عدد الأطفال تُحاسَب بسعر الطفل حسب الباقة.\n4) يلتزم العميل بمواعيد الحجز المحددة."}}
+/* معرّف ثابت للسجلات القديمة (بدون id) حتى تُزامَن كل سجل على حدة لا ككتلة واحدة؛ نفس السجل ينتج نفس المعرّف على كل الأجهزة */
+function legIds(arr,key,tf){const seen=new Set(arr.filter(x=>x&&x.id).map(x=>x.id));arr.forEach(x=>{if(!x||typeof x!=="object"||x.id)return;let b="leg_"+x[tf]+"_"+hsh(key(x)).replace(/[|]/g,""),id=b,n=0;while(seen.has(id))id=b+"_"+(++n);seen.add(id);x.id=id})}
 function migrate(s){
  s.expenses=s.expenses||[];
  s.partyPkgs=s.partyPkgs||defaultPartyPkgs();s.bookings=s.bookings||[];s.seq.booking=s.seq.booking||0;
@@ -845,7 +847,7 @@ function migrate(s){
  if(s.settings&&s.settings.venue==="Little Steps"){s.settings.venue="SYSTEM KIDS AREA";if(/جرين/.test(s.settings.branch||""))s.settings.branch=""}
  s.seq=s.seq||{};["visit","receipt","invoice","shift"].forEach(k=>{s.seq[k]=s.seq[k]||0});
  s.products=s.products||defaultProducts();s.invoices=s.invoices||[];s.refunds=s.refunds||[];s.shifts=s.shifts||[];
- s.packages=s.packages||defaultPackages();s.subs=s.subs||[];s.balances=s.balances||{};s.walletTx=s.walletTx||[];s.loyaltyTx=s.loyaltyTx||[];s.coupons=s.coupons||[];s.couponUses=s.couponUses||[];
+ s.packages=s.packages||defaultPackages();s.subs=s.subs||[];s.balances=s.balances||{};s.walletTx=s.walletTx||[];s.loyaltyTx=s.loyaltyTx||[];s.coupons=s.coupons||[];s.couponUses=s.couponUses||[];legIds(s.audit=s.audit||[],a=>a.user+"|"+a.action+"|"+a.details,"ts");legIds(s.couponUses,a=>a.code+"|"+a.gid+"|"+a.inv,"at");
  s.visits.forEach(v=>{if(v.prepaid===undefined){v.prepaid=false;v.invoiceId=null}if(!v.payMode)v.payMode="std"});
 }
 const pname=p=>p.name[lang]||p.name.ar;
@@ -947,7 +949,7 @@ function payConfirm(){
   payments:P.rows.filter(r=>r.m!=="credit"&&r.a>0).map(r=>({m:r.m,a:r2(r.a),shift:sh.id,at:now})),
   creditAmt:credit,gid:P.gid,visitIds:[],void:null};
  S.invoices.push(inv);stockDeduct(inv);loyPost(inv);
- if(P.coupon){const cc=S.coupons.find(x=>x.code===P.coupon.code);if(cc)cc.used=(cc.used||0)+1;S.couponUses.push({code:P.coupon.code,gid:P.gid,inv:inv.id,at:now})}
+ if(P.coupon){const cc=S.coupons.find(x=>x.code===P.coupon.code);if(cc)cc.used=(cc.used||0)+1;S.couponUses.push({id:uid(),code:P.coupon.code,gid:P.gid,inv:inv.id,at:now})}
  log("invoice","#"+inv.no+" total "+inv.total+(c.d>0?" disc "+c.d+" ("+disc.reason+")":"")+" "+inv.payments.map(p=>p.m+":"+p.a).join(",")+(credit?" credit:"+credit:""));save();
  const cb=P.onDone,cp=P.customPrint,pr=$("#ppr").checked;P=null;closeModal();
  if(cb)cb(inv);
@@ -2397,7 +2399,7 @@ RT.cons=function(a,b){
 const SETLOG_RE=/^(settings|print settings|whatsapp templates|permissions|party settings|hr settings|edit product|new product|delete product|edit package|new package|edit coupon|new coupon|edit party package|new party package|(new|edit|rename|delete) product category|copy prices|(add|rename|delete) branch|edit user|new user|delete user|device renamed|pickup setting|quality items edit|inventory setup|clear demo data|restore backup|backup deleted)/;
 function auditList(){
  const A=window._af||(window._af={u:"",q:"",from:"",to:""}),q=A.q.toLowerCase();
- return S.audit.filter(a=>(!A.s||SETLOG_RE.test(a.action))&&(!A.u||a.user===A.u)&&(!q||(a.action+" "+a.details).toLowerCase().includes(q))&&(!A.from||dayKey(a.ts)>=A.from)&&(!A.to||dayKey(a.ts)<=A.to)).reverse();
+ return S.audit.filter(a=>(!A.s||SETLOG_RE.test(a.action))&&(!A.u||a.user===A.u)&&(!q||(a.action+" "+a.details).toLowerCase().includes(q))&&(!A.from||dayKey(a.ts)>=A.from)&&(!A.to||dayKey(a.ts)<=A.to)).sort((a,b)=>b.ts-a.ts);
 }
 const AUD_PS=30,PG={inv:0,his:0,gd:0},AUD_DEL="audit deleted";
 function audDesc(){const A=window._af||{},p=[];if(A.u)p.push(t("auditUser")+" "+A.u);if(A.q)p.push("«"+A.q+"»");if(A.from)p.push(A.from+"→");if(A.to)p.push("→"+A.to);if(A.s)p.push(t("auditSetOnly"));return p.join(" ، ")||t("auditAll")}
@@ -2521,6 +2523,9 @@ function syApply(rows){
   if(id===pre+"_"){const h=hsh(canon(row.data));if(SYHH[key]===h)return;
    let nv=row.data?row.data._w:undefined;
    if(c==="seq"&&nv&&store.seq&&typeof nv==="object"){const cur=store.seq;Object.keys(cur).forEach(k=>{if(typeof cur[k]==="number"&&typeof nv[k]==="number")nv[k]=Math.max(nv[k],cur[k]);else if(nv[k]===undefined)nv[k]=cur[k]})}
+   if((c==="audit"||c==="couponUses")&&Array.isArray(nv)){/* كتلة قديمة من جهاز لم يُحدَّث: ندمجها بدل أن تطمس السجلات الفردية */
+    legIds(nv,c==="audit"?(a=>a.user+"|"+a.action+"|"+a.details):(a=>a.code+"|"+a.gid+"|"+a.inv),c==="audit"?"ts":"at");
+    const cur=Array.isArray(store[c])?store[c]:[],ids=new Set(cur.map(x=>x.id));nv.forEach(x=>{if(!ids.has(x.id))cur.push(x)});nv=cur}
    store[c]=nv;SYHH[key]=h;changed=true;return}
   const iid=id.slice(pre.length);if(!Array.isArray(store[c]))store[c]=[];
   const arr=store[c],ix=arr.findIndex(x=>x.id===iid);
