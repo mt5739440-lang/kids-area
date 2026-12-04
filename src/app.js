@@ -967,7 +967,6 @@ function receiptInvoice(inv){
  h+=rw(t("total"),money(inv.total),true);
  inv.payments.forEach(p=>{h+=rw(mLabel(p.m),money(p.a))});
  if(dueOf(inv)>0)h+=rw(t("due")+" ("+t("m_credit")+")",money(dueOf(inv)),true);
- if(inv.gid&&(inv.loyEarn||inv.loyRedeem)){h+="<hr>";if(inv.loyRedeem)h+=rw(t("loyRedeemed")+" ("+esc(inv.loyRedeem.name)+")","-"+inv.loyRedeem.pts);if(inv.loyEarn)h+=rw(t("loyEarned"),"+"+inv.loyEarn);h+=rw(t("loyBal"),loyBal(inv.gid))}
  return h+'<hr><div class="c">'+esc(u?u.name:"")+"</div><div class=\"c\">"+t("thanks")+"</div>";
 }
 
