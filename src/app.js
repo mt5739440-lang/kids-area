@@ -519,7 +519,7 @@ function saveChild(gid,cid){
  log(cid?"edit child":"new child",name);save();closeModal();const cb=_cb;_cb=null;if(cb)cb(id);else render();
 }
 views.guardians=function(){
- $("#view").innerHTML='<div class="bar"><h2>'+t("guardians")+'</h2><div class="row"><input id="gq" style="max-width:300px" placeholder="'+t("searchGuardian")+'" oninput="guardianRows()"><button class="btn pri" onclick="guardianModal(\'\')">'+t("newGuardian")+'</button>'+(can("reports")?'<button class="btn" onclick="gcXlsx()">'+t("rpXlsx")+'</button><button class="btn" onclick="gcPdf()">'+t("rpPdf")+'</button>':"")+'</div></div><div id="grows"></div>';
+ $("#view").innerHTML='<div class="bar"><h2>'+t("guardians")+'</h2><div class="row"><input id="gq" style="max-width:300px" placeholder="'+t("searchGuardian")+'" oninput="PG.gd=0;guardianRows()"><button class="btn pri" onclick="guardianModal(\'\')">'+t("newGuardian")+'</button>'+(can("reports")?'<button class="btn" onclick="gcXlsx()">'+t("rpXlsx")+'</button><button class="btn" onclick="gcPdf()">'+t("rpPdf")+'</button>':"")+'</div></div><div id="grows"></div>';
  guardianRows();
 };
 
@@ -1265,14 +1265,15 @@ function acctModal(gid){
 }
 function guardianRows(){
  const q=norm(($("#gq")||{}).value||"");
- const list=(q?guardianMatches(q):S.guardians.slice().sort((a,b)=>a.name.localeCompare(b.name,"ar"))).slice(0,60);
+ const all=(q?guardianMatches(q):S.guardians.slice().sort((a,b)=>a.name.localeCompare(b.name,"ar"))),pg=pgClamp("gd",all.length),list=all.slice(pg.from,pg.from+AUD_PS);
  $("#grows").innerHTML=list.length?list.map(g=>{
   const kids=S.children.filter(c=>c.guardianId===g.id);
   return '<div class="card"><div class="bar"><div><b>'+esc(g.name)+'</b> <span dir="ltr" class="muted">'+esc(phonesTxt(g))+'</span>'+(g.notes?'<div class="muted">'+esc(g.notes)+"</div>":"")+acctLine(g.id)+'</div><div class="row" style="margin:0"><button class="btn sm" onclick="sellPackage(\''+g.id+"')\">"+t("sellPackage")+'</button><button class="btn sm" onclick="acctModal(\''+g.id+"')\">"+t("account")+'</button>'+(activeSubs(g.id).length?'<button class="btn sm" onclick="waGuardianPkg(\''+g.id+"')\">"+t("waBtn")+" – "+t("pkgTag")+"</button>":"")+'<button class="btn sm" onclick="guardianModal(\''+g.id+"')\">"+t("edit")+"</button></div></div>"+
    kids.map(c=>'<div class="line"><span>'+esc(c.name)+" • "+c.age+" "+t("years")+(c.notes?' <span class="muted">('+esc(c.notes)+")</span>":"")+'</span><span><span class="muted">'+S.visits.filter(v=>v.childId===c.id).length+" "+t("visitsCount")+'</span> <button class="btn sm" onclick="childModal(\''+g.id+"','"+c.id+"')\">"+t("edit")+"</button></span></div>").join("")+
    '<div class="row"><button class="btn sm" onclick="childModal(\''+g.id+"','')\">"+t("addChild")+"</button></div></div>";
- }).join(""):'<div class="muted">'+t("none")+"</div>";
+ }).join("")+(all.length>AUD_PS?'<div class="muted" style="text-align:center;margin-top:8px">'+pgInfo(pg.from,all.length)+"</div>"+auditPager(pg.cur,pg.pages,"gdGo("):""):'<div class="muted">'+t("none")+"</div>";
 }
+function gdGo(n){PG.gd=n;guardianRows();const e=document.getElementById("view");if(e&&e.scrollIntoView)e.scrollIntoView()}
 /* ---- settings: packages & coupons ---- */
 function packagesCard(){
  return '<div class="card"><div class="bar"><h3>'+t("packages")+'</h3><button class="btn sm pri" onclick="packageModal(\'\')">'+t("addPackage")+'</button></div><table><thead><tr><th>'+t("name")+"</th><th>"+t("hours")+"</th><th>"+t("price")+"</th><th>"+t("validDays")+"</th><th>"+t("active")+"</th><th></th></tr></thead><tbody>"+
@@ -2398,7 +2399,7 @@ function auditList(){
  const A=window._af||(window._af={u:"",q:"",from:"",to:""}),q=A.q.toLowerCase();
  return S.audit.filter(a=>(!A.s||SETLOG_RE.test(a.action))&&(!A.u||a.user===A.u)&&(!q||(a.action+" "+a.details).toLowerCase().includes(q))&&(!A.from||dayKey(a.ts)>=A.from)&&(!A.to||dayKey(a.ts)<=A.to)).reverse();
 }
-const AUD_PS=30,PG={inv:0,his:0},AUD_DEL="audit deleted";
+const AUD_PS=30,PG={inv:0,his:0,gd:0},AUD_DEL="audit deleted";
 function audDesc(){const A=window._af||{},p=[];if(A.u)p.push(t("auditUser")+" "+A.u);if(A.q)p.push("«"+A.q+"»");if(A.from)p.push(A.from+"→");if(A.to)p.push("→"+A.to);if(A.s)p.push(t("auditSetOnly"));return p.join(" ، ")||t("auditAll")}
 function audRemove(arr,why){
  if(!can("reset")||!arr.length)return;
