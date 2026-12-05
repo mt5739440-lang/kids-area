@@ -19,6 +19,7 @@ loyTitle:["نقاط الولاء", "Loyalty points"],loyHelp:["تُحتسب ال
 chCmpT:["مقارنة المبيعات اليومية بالفترة السابقة", "Daily sales vs previous period"],chCur:["الفترة الحالية", "Current period"],chPrev:["الفترة السابقة (نفس عدد الأيام)", "Previous period (same length)"],chNoPrev:["لا توجد مبيعات في الفترة السابقة للمقارنة.", "No sales in the previous period to compare."],chDelta:["التغيّر عن الفترة السابقة", "Change vs previous"],chBest:["أفضل يوم", "Best day"],chWorst:["أضعف يوم", "Weakest day"],chAvgDay:["متوسط اليوم", "Daily average"],chPeakT:["ساعات الذروة (الزيارات حسب ساعة الدخول)", "Peak hours (visits by check-in hour)"],chPeakH:["ساعة الذروة", "Peak hour"],chPeakN:["زيارات في الذروة", "Visits at peak"],chAvgHr:["متوسط الساعة", "Hourly average"],chVisitsW:["زيارة", "visits"],chNone:["لا توجد بيانات في هذه الفترة.", "No data in this period."],chTable:["عرض الجدول", "Show table"],chNet:["صافي المبيعات", "Net sales"],chAvgLn:["المتوسط", "avg"],
 stkClr:["مسح حركة المخزون","Clear stock movements"],stkClrConf:["سيتم مسح # حركة نهائيًا من سجل حركة المخزون (الكميات الحالية للأصناف لن تتغير، لكن تقرير مبيعات الأصناف للفترات السابقة سيتأثر). متأكد؟","# stock movements will be permanently deleted (current stock quantities are unchanged, but past item-sales reports will be affected). Sure?"],stkClrDone:["تم مسح حركة المخزون","Stock movements cleared"],
 setupCode:["كود الإعداد (من صاحب النظام)","Setup code (from the system owner)"],setupCodeBad:["كود الإعداد غير صحيح","Wrong setup code"],setupCodeLock:["محاولات كثيرة، انتظر قليلًا","Too many attempts, wait a moment"],
+vPause:["إيقاف الوقت","Pause timer"],vResume:["تشغيل الوقت","Resume timer"],vPaused:["متوقف","Paused"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -221,8 +222,15 @@ function modal(h){const m=$("#modal");m.innerHTML='<div class="dlg">'+h+"</div>"
 function closeModal(){const m=$("#modal");m.hidden=true;m.innerHTML=""}
 
 /* ============ time & price calculation ============ */
+/* إيقاف الوقت: وقت اللعب = (وقت الإيقاف أو الآن) − الدخول − مجموع فترات الإيقاف السابقة */
+function elMs(v,now){return Math.max(0,(v.pausedAt||now)-v.checkIn-(v.pausedMs||0))}
+function pauseEnd(v,ts){if(v.pausedAt){v.pausedMs=(v.pausedMs||0)+Math.max(0,ts-v.pausedAt);v.pausedAt=null}}
+function visitPause(id){const v=S.visits.find(x=>x.id===id);if(!v||v.status!=="in"||v.pausedAt||!can("checkout"))return;
+ v.pausedAt=Date.now();log("visit paused",C(v.childId).name+" #"+v.rno);save();render()}
+function visitResume(id){const v=S.visits.find(x=>x.id===id);if(!v||v.status!=="in"||!v.pausedAt||!can("checkout"))return;
+ pauseEnd(v,Date.now());log("visit resumed",C(v.childId).name+" #"+v.rno);save();render()}
 function calc(v,now){
- const el=Math.max(0,Math.floor((now-v.checkIn)/60000));
+ const el=Math.floor(elMs(v,now)/60000);
  if(v.payMode==="pkg"){
   const units=Math.max(1,Math.ceil(Math.max(0,el-(S.settings.graceMin||0))/30)),mins=units*30,use=Math.min(mins,pkgAvail(v.guardianId)),extra=mins-use;
   return {el:el,late:0,sug:0,base:r2(extra/30*openRate()),units:units,pkg:{mins:mins,use:use,extra:extra}};
@@ -234,7 +242,7 @@ function calc(v,now){
  return {el:el,late:late,sug:sug,base:v.price,units:0,sugBase:alt?alt.price:v.price,sugName:alt?(alt.name[lang]||alt.name.ar):""};
 }
 function info(v,now){
- const el=Math.floor((now-v.checkIn)/1000);
+ const el=Math.floor(elMs(v,now)/1000);
  if(v.planType==="open")return {state:"open",el:el};
  const left=v.minutes*60-el;
  return {state:left<0?"over":left<=S.settings.alertMin*60?"soon":"ok",left:left,el:el};
@@ -269,7 +277,7 @@ function receiptEntry(vs){
 function receiptExitGroup(vs,inv){
  const g=G(vs[0].guardianId),ts=vs[0].checkOut;let tot=0;
  let h=rcptHead(t("rcptExit"),vs[0].rno+(inv?" / "+inv.no:""),ts)+'<div class="r"><span>'+t("guardian")+'</span><span class="b">'+esc(g.name)+"</span></div><hr>";
- vs.forEach(v=>{const dur=Math.round((v.checkOut-v.checkIn)/60000);tot+=(v.total||0)+(v.itemsTotal||0);
+ vs.forEach(v=>{const dur=Math.round((v.checkOut-v.checkIn-(v.pausedMs||0))/60000);tot+=(v.total||0)+(v.itemsTotal||0);
   h+='<div class="kid"><div class="b">'+esc(C(v.childId).name)+'</div><div class="r"><span>'+t("checkIn")+'</span><span>'+fTime(v.checkIn)+'</span></div><div class="r"><span>'+t("checkOut")+'</span><span>'+fTime(v.checkOut)+'</span></div><div class="r"><span>'+t("duration")+'</span><span>'+fMin(dur)+'</span></div><div class="r"><span>'+t("plan")+'</span><span>'+esc(pn(v))+"</span></div>"+
   (v.payMode==="pkg"?'<div class="r"><span>'+t("fromPackage")+'</span><span>'+fMin(v.pkgMins||0)+"</span></div>":'<div class="r"><span>'+t("planPrice")+'</span><span>'+esc(money(v.price))+"</span></div>")+
   (v.lateFee>0?'<div class="r"><span>'+t("late")+" ("+fMin(v.lateMin)+')</span><span>'+esc(money(v.lateFee))+"</span></div>":"")+vItems(v).map(x=>'<div class="r"><span>'+esc(x.name)+(x.qty>1?" ×"+x.qty:"")+'</span><span>'+esc(money(x.qty*x.price))+"</span></div>").join("")+"</div><hr>";
@@ -279,7 +287,7 @@ function receiptExitGroup(vs,inv){
  return h;
 }
 function receiptExit(v){
- const g=G(v.guardianId);const dur=Math.round((v.checkOut-v.checkIn)/60000);
+ const g=G(v.guardianId);const dur=Math.round((v.checkOut-v.checkIn-(v.pausedMs||0))/60000);
  let h=rcptHead(t("rcptExit"),v.rno,v.checkOut)+'<div class="r"><span>'+t("guardian")+'</span><span class="b">'+esc(g.name)+'</span></div><hr><div class="kid"><div class="b">'+esc(C(v.childId).name)+'</div>';
  h+='<div class="r"><span>'+t("checkIn")+'</span><span>'+fTime(v.checkIn)+'</span></div><div class="r"><span>'+t("checkOut")+'</span><span>'+fTime(v.checkOut)+'</span></div><div class="r"><span>'+t("duration")+'</span><span>'+fMin(dur)+'</span></div><div class="r"><span>'+t("plan")+'</span><span>'+esc(pn(v))+"</span></div></div><hr>";
  h+=(v.payMode==="pkg"?'<div class="r"><span>'+t("fromPackage")+'</span><span>'+fMin(v.pkgMins||0)+"</span></div>":'<div class="r"><span>'+t("planPrice")+'</span><span>'+esc(money(v.price))+"</span></div>");
@@ -394,8 +402,9 @@ function presentRows(){
   if(i.state==="open")cell='<span class="tag open">'+t("open")+" • "+fDur(i.el)+"</span>";
   else if(i.state==="over")cell='<span class="tag over">'+t("late")+" "+fDur(i.left)+"</span>";
   else cell='<span class="tag '+i.state+'">'+fDur(i.left)+"</span>";
+  if(v.pausedAt)cell='<span class="tag soon">⏸ '+t("vPaused")+"</span> "+cell;
   const g=G(v.guardianId);
-  return "<tr><td>"+v.rno+"</td><td><b>"+esc(C(v.childId).name)+"</b>"+(C(v.childId).notes?'<div class="muted">'+esc(C(v.childId).notes)+"</div>":"")+(v.note?'<div class="muted vnote">📝 '+esc(v.note)+"</div>":"")+"</td><td>"+esc(g.name)+"</td><td dir=\"ltr\">"+esc(phonesTxt(g))+"</td><td>"+esc(pn(v))+(v.prepaid?' <span class="badge">'+t("paidTag")+"</span>":"")+(v.payMode==="pkg"?' <span class="badge">'+t("pkgTag")+"</span>":"")+"</td><td>"+fTime(v.checkIn)+"</td><td>"+cell+(vItems(v).length?' <span class="badge">🍽 '+money(vItemsTot(v))+"</span>":"")+"</td><td>"+esc(regByName(v))+'</td><td><button class="btn ok sm" onclick="checkoutModal(\''+v.id+"')\">"+t("doCheckout")+'</button> '+(can("pos")?'<button class="btn sm" onclick="visitItemsModal(\''+v.id+"')\">🍽</button> ":"")+'<button class="btn sm" onclick="waVisit(\''+v.id+"')\">💬</button>"+(S.visits.filter(x=>x.status==="in"&&x.guardianId===v.guardianId).length>1?' <button class="btn sm" onclick="checkoutGroupModal(\''+v.guardianId+"')\">"+t("grpExit")+" ("+S.visits.filter(x=>x.status==="in"&&x.guardianId===v.guardianId).length+")</button>":"")+"</td></tr>";
+  return "<tr><td>"+v.rno+"</td><td><b>"+esc(C(v.childId).name)+"</b>"+(C(v.childId).notes?'<div class="muted">'+esc(C(v.childId).notes)+"</div>":"")+(v.note?'<div class="muted vnote">📝 '+esc(v.note)+"</div>":"")+"</td><td>"+esc(g.name)+"</td><td dir=\"ltr\">"+esc(phonesTxt(g))+"</td><td>"+esc(pn(v))+(v.prepaid?' <span class="badge">'+t("paidTag")+"</span>":"")+(v.payMode==="pkg"?' <span class="badge">'+t("pkgTag")+"</span>":"")+"</td><td>"+fTime(v.checkIn)+"</td><td>"+cell+(vItems(v).length?' <span class="badge">🍽 '+money(vItemsTot(v))+"</span>":"")+"</td><td>"+esc(regByName(v))+'</td><td><button class="btn ok sm" onclick="checkoutModal(\''+v.id+"')\">"+t("doCheckout")+'</button> '+(can("checkout")?(v.pausedAt?'<button class="btn sm" onclick="visitResume(\''+v.id+"')\">▶ "+t("vResume")+'</button> ':'<button class="btn sm" onclick="visitPause(\''+v.id+"')\">⏸ "+t("vPause")+'</button> '):"")+(can("pos")?'<button class="btn sm" onclick="visitItemsModal(\''+v.id+"')\">🍽</button> ":"")+'<button class="btn sm" onclick="waVisit(\''+v.id+"')\">💬</button>"+(S.visits.filter(x=>x.status==="in"&&x.guardianId===v.guardianId).length>1?' <button class="btn sm" onclick="checkoutGroupModal(\''+v.guardianId+"')\">"+t("grpExit")+" ("+S.visits.filter(x=>x.status==="in"&&x.guardianId===v.guardianId).length+")</button>":"")+"</td></tr>";
  }).join(""):'<tr><td colspan="9" class="muted">'+t("noneInside")+"</td></tr>";
 }
 window._md=0;["mousedown","touchstart"].forEach(e=>document.addEventListener(e,()=>{window._md=1},true));["mouseup","touchend","touchcancel"].forEach(e=>document.addEventListener(e,()=>{setTimeout(()=>{window._md=0},80)},true));
@@ -613,7 +622,7 @@ function confirmCheckout(){
  vItemsLines(v).forEach(l=>lines.push(l));
  const fin=inv=>{
   v.itemsTotal=vItemsTot(v);
-  v.checkOut=o.ts;v.status="out";v.pickup=pk;window._pkOv=null;v.outBy=me.id;v.lateMin=c.late;v.suggestedFee=c.sug;v.lateFee=fee;v.lateNote=note;
+  pauseEnd(v,o.ts);v.checkOut=o.ts;v.status="out";v.pickup=pk;window._pkOv=null;v.outBy=me.id;v.lateMin=c.late;v.suggestedFee=c.sug;v.lateFee=fee;v.lateNote=note;
   if(open){v.price=c.base;v.units=c.units}else if(!v.prepaid&&!c.pkg&&base!==v.price){v.priceOrig=v.price;v.price=base}
   if(c.pkg&&c.pkg.use>0){pkgDeduct(v.guardianId,c.pkg.use,v.id);v.pkgMins=c.pkg.use}
   v.total=base+fee;
@@ -678,7 +687,7 @@ function confirmGroupCheckout(){
  });
  const fin=inv=>{
   vals.forEach(x=>{const v=x.v,c=x.c,open=v.planType==="open";
-   v.checkOut=o.ts;v.status="out";v.pickup=pk;v.outBy=me.id;v.lateMin=c.late;v.suggestedFee=c.sug;v.lateFee=x.fee;v.lateNote="";
+   pauseEnd(v,o.ts);v.checkOut=o.ts;v.status="out";v.pickup=pk;v.outBy=me.id;v.lateMin=c.late;v.suggestedFee=c.sug;v.lateFee=x.fee;v.lateNote="";
    if(open){v.price=c.base;v.units=c.units}else if(!v.prepaid&&!c.pkg&&x.base!==v.price){v.priceOrig=v.price;v.price=x.base}
    if(c.pkg&&c.pkg.use>0){pkgDeduct(v.guardianId,c.pkg.use,v.id);v.pkgMins=c.pkg.use}
    v.total=x.base+x.fee;v.itemsTotal=vItemsTot(v);
@@ -726,7 +735,7 @@ function waVisit(id){
   const i=info(v,now);
   if(i.state==="over"){k="over";x.late=fMin(Math.abs(i.left)/60)}
   else if(i.state==="open"){k="in";x.time=fTime(v.checkIn)}
-  else{k="soon";x.left=fMin(i.left/60);x.until=fTime(v.checkIn+v.minutes*60000)}
+  else{k="soon";x.left=fMin(i.left/60);x.until=fTime(v.checkIn+v.minutes*60000+(v.pausedMs||0))}
  }
  waOpen(phonesOf(g)[0],waFill(k,waVars(g,x)));
 }
@@ -759,7 +768,7 @@ views.history=function(){
  const vs=S.visits.filter(v=>dayKey(v.checkIn)===hDay).sort((a,b)=>b.checkIn-a.checkIn);
  const outs=S.visits.filter(v=>v.status==="out"&&dayKey(v.checkOut)===hDay);
  const invs=S.invoices.filter(i=>!i.void&&dayKey(i.createdAt)===hDay),refs=S.refunds.filter(r=>dayKey(r.at)===hDay);const rev=invs.reduce((s,i)=>s+invRevenue(i),0)-refs.reduce((s,r)=>s+r.a,0),fees=outs.reduce((s,v)=>s+v.lateFee,0),discs=invs.reduce((s,i)=>s+i.disc.amount,0),tps=invs.reduce((s,i)=>s+invTopup(i),0),pks=invs.reduce((s,i)=>s+i.lines.filter(l=>l.type==="package").length,0),pty=invs.reduce((s,i)=>s+i.lines.filter(l=>l.type==="party").reduce((a,l)=>a+l.total,0),0);
- const avg=outs.length?outs.reduce((s,v)=>s+(v.checkOut-v.checkIn)/60000,0)/outs.length:0;
+ const avg=outs.length?outs.reduce((s,v)=>s+(v.checkOut-v.checkIn-(v.pausedMs||0))/60000,0)/outs.length:0;
  const pgH=pgClamp("his",vs.length);
  (window._hT||$("#view")).innerHTML='<div class="bar"><h2>'+t("history")+'</h2><input type="date" id="hd" style="max-width:200px" value="'+hDay+'" onchange="hDay=this.value;PG.his=0;render()"></div><div class="kpis"><div class="kpi">'+t("entries")+"<b>"+vs.length+'</b></div><div class="kpi">'+t("exits")+"<b>"+outs.length+'</b></div><div class="kpi">'+t("revenue")+"<b>"+money(rev)+'</b></div><div class="kpi">'+t("lateFees")+"<b>"+money(fees)+'</b></div><div class="kpi">'+t("avgDur")+"<b>"+fMin(avg)+'</b></div><div class="kpi">'+t("discounts")+"<b>"+money(discs)+'</b></div><div class="kpi">'+t("pkgSold")+"<b>"+pks+'</b></div><div class="kpi">'+t("partyPay")+"<b>"+money(pty)+"</b></div></div>"+
  '<div class="card"><table><thead><tr><th>#</th><th>'+t("child")+"</th><th>"+t("guardian")+"</th><th>"+t("plan")+"</th><th>"+t("checkIn")+"</th><th>"+t("checkOut")+"</th><th>"+t("lateFees")+"</th><th>"+t("total")+"</th><th>"+t("cashier")+"</th><th>"+t("status")+"</th><th></th></tr></thead><tbody>"+
@@ -1993,7 +2002,7 @@ function repData(a,b){
  S.visits.forEach(v=>{
   const d=dm[dayKey(v.checkIn)];if(!d)return;
   d.visits++;hours[hourOf(v.checkIn)]++;
-  if(v.status==="out"){dur+=(v.checkOut-v.checkIn)/60000;durN++;if(v.lateMin>0){d.late++;d.lateFee=r2(d.lateFee+(v.lateFee||0))}}
+  if(v.status==="out"){dur+=(v.checkOut-v.checkIn-(v.pausedMs||0))/60000;durN++;if(v.lateMin>0){d.late++;d.lateFee=r2(d.lateFee+(v.lateFee||0))}}
  });
  const list=Object.keys(dm).sort().map(k=>{const d=dm[k];d.net=r2(d.sales-d.refunds);return d});
  const sum=k=>r2(list.reduce((s,d)=>s+d[k],0));
