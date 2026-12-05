@@ -21,4 +21,8 @@ ok(E("S.audit.length")===before+1&&E("S.audit.some(a=>a.action==='legacy'&&a.id)
 // order: auditList newest first even if pushed out of order
 E("S.audit.push({id:'o1',ts:Date.now()+99999,user:'x',action:'future',details:''})");
 ok(E("auditList()[0].action")==="future","auditList sorted by ts");
+// overflow removes the oldest by ts, not index 0
+E("S.audit.length=0;for(let i=0;i<5000;i++)S.audit.push({id:'a'+i,ts:1000+i,user:'u',action:'x',details:''});S.audit.push({id:'old',ts:5,user:'u',action:'x',details:''});S.audit.push({id:'first',ts:2000,user:'u',action:'x',details:''})");
+E("log('trim','')");
+ok(E("S.audit.length")===5002&&!E("S.audit.some(a=>a.id==='old')")&&E("S.audit.some(a=>a.id==='a0')"),"overflow drops lowest ts (not index 0)");
 process.exit(bad?1:0);
