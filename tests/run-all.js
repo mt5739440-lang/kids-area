@@ -6,7 +6,7 @@ run([path.join(T,"build.js"),all]);run([path.join(T,"build.js"),nou,"--no-users"
 let fail=0;
 for(const f of fs.readdirSync(T).filter(x=>x.endsWith(".test.js")).sort()){
  if(f==="import-layout.test.js")continue;                       // يحتاج ملفًا خارجيًا
- const arg=f==="setup.test.js"?[nou]:f==="import.test.js"?[all,path.join(T,"fixtures")]:[all];
+ const arg=(f==="setup.test.js"||f==="setup-code.test.js")?[nou]:f==="import.test.js"?[all,path.join(T,"fixtures")]:[all];
  const r=run([path.join(T,f),...arg]),out=(r.stdout||"")+(r.stderr||""),bad=r.status!==0||/FAIL|CRASH/.test(out);
  console.log((bad?"✖ ":"✔ ")+f);if(bad){fail++;console.log(out.split("\n").filter(l=>/FAIL|CRASH|Error/.test(l)).slice(0,5).join("\n"))}
 }

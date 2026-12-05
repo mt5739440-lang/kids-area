@@ -7,6 +7,7 @@ const fill=(n,p,p2)=>{$("#sn").value=n;$("#sp").value=p;$("#sp2").value=p2};
 const toastTxt=()=>$("#toast")?$("#toast").textContent:"";
 (async()=>{
  ok(E("S.users.length")===0,"no default users on a fresh install");
+ E("SETUP_H=''");E("renderSetup()");   // هذا الاختبار بدون كود إعداد؛ البوابة لها setup-code.test.js
  ok(!!$("#sn")&&!!$("#sp")&&!!$("#sp2"),"first-admin screen shown instead of login");
  ok(!$("#lu"),"no user dropdown / no login form");
  ok(!/1111|2222|3333|4444|5555|6666/.test($("#app").textContent),"no demo PIN hint on screen");
