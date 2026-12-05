@@ -203,7 +203,7 @@ function save(){
  try{const a=JSON.parse(localStorage.getItem(BKKEY)||"[]");while(a.length){a.shift();try{localStorage.setItem(BKKEY,JSON.stringify(a))}catch(e){}try{localStorage.setItem(DBKEY,txt);return}catch(e){}}}catch(e){}
  toast("تعذّر الحفظ في المتصفح");
 }
-function log(action,details){S.audit.push({id:uid(),ts:Date.now(),user:me?me.name:"-",action:action,details:details||"",dev:devLabel()});if(S.audit.length>5000)S.audit.shift()}
+function log(action,details){S.audit.push({id:uid(),ts:Date.now(),user:me?me.name:"-",action:action,details:details||"",dev:devLabel()});if(S.audit.length>5000){let m=0;for(let i=1;i<S.audit.length;i++)if(S.audit[i].ts<S.audit[m].ts)m=i;S.audit.splice(m,1)}}
 let me=(()=>{try{const id=sessionStorage.getItem("ls_user");return id?S.users.find(u=>u.id===id&&u.active)||null:null}catch(e){return null}})();
 function bindBranch(){if(!me)return;let b=me.branch==="all"?CUR:me.branch;if(!DB.branches.some(x=>x.id===b))b=DB.branches[0].id;if(b!==CUR)enterBranch(b)}
 bindBranch();
