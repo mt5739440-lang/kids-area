@@ -18,6 +18,7 @@ audDelShown:["حذف المعروض","Delete shown"],audDelOne:["حذف هذا �
 loyTitle:["نقاط الولاء", "Loyalty points"],loyHelp:["تُحتسب النقاط تلقائيًا على كل فاتورة مرتبطة بولي أمر (زيارات وباقات وكافيتيريا ومبيعات) وتُستبدل عند الدفع. النقاط مشتركة بين الفرعين، أما هذه الإعدادات فلكل فرع.", "Points are earned automatically on every invoice linked to a guardian and redeemed at payment. Points are shared across branches; these settings are per branch."],loyOn:["تفعيل نقاط الولاء", "Enable loyalty points"],loyPer:["كل كم جنيه مدفوع = نقطة", "EGP paid per point"],loyPtVal:["قيمة النقطة عند الخصم بمبلغ (ج.م)", "Point value for amount discount (EGP)"],loyRewards:["المكافآت", "Rewards"],loyRName:["اسم المكافأة", "Reward name"],loyRPts:["النقاط المطلوبة", "Points needed"],loyRVal:["قيمتها كخصم (ج.م)", "Discount value (EGP)"],loyAddR:["إضافة مكافأة", "Add reward"],loyBal:["رصيد النقاط", "Points balance"],loyPts:["نقطة", "pts"],loyRedeem:["استبدال نقاط", "Redeem points"],loyAmtOpt:["خصم مبلغ (حسب عدد النقاط)", "Amount discount (by points)"],loyAmtPts:["عدد النقاط", "Points"],loyApply:["تطبيق", "Apply"],loyRemove:["إلغاء الاستبدال", "Cancel redeem"],loyEarned:["نقاط مكتسبة", "Points earned"],loyRedeemed:["نقاط مستبدلة", "Points redeemed"],loyHist:["آخر الحركات", "Recent activity"],loyAdjLbl:["تعديل يدوي (+/- نقاط)", "Manual adjustment (+/- points)"],loyAdjWhy:["السبب", "Reason"],loyAdjBtn:["تسجيل التعديل", "Apply adjustment"],loyNotEnough:["رصيد النقاط لا يكفي", "Not enough points"],loyTooBig:["قيمة المكافأة أكبر من المبلغ المستحق", "Reward value exceeds the amount due"],loySaved:["تم حفظ إعدادات الولاء", "Loyalty settings saved"],loyBad:["راجع القيم: النقاط والجنيهات أرقام موجبة وللمكافأة اسم", "Check the values: positive numbers and a name for each reward"],loyT_earn:["اكتساب", "Earned"],loyT_redeem:["استبدال", "Redeemed"],loyT_void:["إلغاء فاتورة", "Invoice void"],loyT_refund:["مرتجع", "Refund"],loyT_adjust:["تعديل يدوي", "Adjustment"],loyDef1:["ساعة لعب مجانية", "Free play hour"],loyDef2:["مشروب مجاني", "Free drink"],
 chCmpT:["مقارنة المبيعات اليومية بالفترة السابقة", "Daily sales vs previous period"],chCur:["الفترة الحالية", "Current period"],chPrev:["الفترة السابقة (نفس عدد الأيام)", "Previous period (same length)"],chNoPrev:["لا توجد مبيعات في الفترة السابقة للمقارنة.", "No sales in the previous period to compare."],chDelta:["التغيّر عن الفترة السابقة", "Change vs previous"],chBest:["أفضل يوم", "Best day"],chWorst:["أضعف يوم", "Weakest day"],chAvgDay:["متوسط اليوم", "Daily average"],chPeakT:["ساعات الذروة (الزيارات حسب ساعة الدخول)", "Peak hours (visits by check-in hour)"],chPeakH:["ساعة الذروة", "Peak hour"],chPeakN:["زيارات في الذروة", "Visits at peak"],chAvgHr:["متوسط الساعة", "Hourly average"],chVisitsW:["زيارة", "visits"],chNone:["لا توجد بيانات في هذه الفترة.", "No data in this period."],chTable:["عرض الجدول", "Show table"],chNet:["صافي المبيعات", "Net sales"],chAvgLn:["المتوسط", "avg"],
 stkClr:["مسح حركة المخزون","Clear stock movements"],stkClrConf:["سيتم مسح # حركة نهائيًا من سجل حركة المخزون (الكميات الحالية للأصناف لن تتغير، لكن تقرير مبيعات الأصناف للفترات السابقة سيتأثر). متأكد؟","# stock movements will be permanently deleted (current stock quantities are unchanged, but past item-sales reports will be affected). Sure?"],stkClrDone:["تم مسح حركة المخزون","Stock movements cleared"],
+setupCode:["كود الإعداد (من صاحب النظام)","Setup code (from the system owner)"],setupCodeBad:["كود الإعداد غير صحيح","Wrong setup code"],setupCodeLock:["محاولات كثيرة، انتظر قليلًا","Too many attempts, wait a moment"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -312,10 +313,22 @@ function renderLogin(){
  $("#app").innerHTML='<div class="login card"><h2>'+t("appName")+'</h2><label>'+t("user")+'<select id="lu">'+act.map(u=>'<option value="'+u.id+'">'+esc(u.name)+" – "+t(ROLES[u.role])+"</option>").join("")+'</select></label><label>'+t("pin")+'<input id="lp" type="password" inputmode="numeric" maxlength="4" onkeydown="if(event.key===\'Enter\')doLogin()"></label><button class="btn pri big" onclick="doLogin()">'+t("enter")+'</button>'+'<p class="muted" style="font-size:11px;text-align:center;margin-top:14px">'+t("rights")+'</p><div class="row"><button class="btn sm" onclick="setLang(\''+(lang==="ar"?"en":"ar")+'\')">'+(lang==="ar"?"English":"عربي")+"</button></div></div>";
 }
 /* ============ first run: create the first admin (no default PINs) ============ */
+/* كود إعداد أول مدير: الـ hash فقط داخل الملف (SHA-256)؛ فارغ = بدون كود. يُضبط بـ tools/set-setup-code.js
+   ملاحظة: حماية خفيفة لأن الصفحة ثابتة؛ بيانات النظام نفسها محمية بتسجيل دخول Supabase */
+let SETUP_H="5ddb07f58f80989eb9151a33e328e664b57e3247851364c7f12960dac4692962";
+let SC_FAIL={n:0,until:0};
+function setupCodeOk(v){
+ if(!SETUP_H)return true;
+ if(SC_FAIL.until>Date.now()){toast(t("setupCodeLock"));return false}
+ if(sha256("ka-setup|"+norm(v))===SETUP_H){SC_FAIL.n=0;return true}
+ if(++SC_FAIL.n>=5){SC_FAIL.until=Date.now()+60000;SC_FAIL.n=0}
+ log("setup code failed","");toast(t("setupCodeBad"));return false;
+}
 function setupNeeded(){return !((S&&S.users)||[]).some(u=>u.active)}
 function pinWeak(p){return /^(\d)\1{3}$/.test(p)||["1234","4321","0123","3210","2345","5432","6789","9876"].includes(p)}
 function renderSetup(){
  $("#app").innerHTML='<div class="login card"><h2>'+t("appName")+'</h2><h3>'+t("setupTitle")+'</h3><p class="muted">'+t("setupHint")+'</p>'+
+ (SETUP_H?'<label>'+t("setupCode")+'<input id="sc" type="password" dir="ltr" autocomplete="off"></label>':"")+
  '<label>'+t("setupName")+'<input id="sn" autocomplete="off"></label>'+
  '<label>'+t("setupPin")+'<input id="sp" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label>'+
  '<label>'+t("setupPin2")+'<input id="sp2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" onkeydown="if(event.key===\'Enter\')setupAdmin()"></label>'+
@@ -328,6 +341,7 @@ function renderSetup(){
 }
 function setupAdmin(){
  if(!setupNeeded())return;
+ if(!setupCodeOk($("#sc")?$("#sc").value:""))return;
  const name=($("#sn").value||"").trim(),p1=norm($("#sp").value),p2=norm($("#sp2").value);
  if(!name){toast(t("setupNoName"));return}
  if(!/^\d{4}$/.test(p1)){toast(t("setupPin4"));return}
