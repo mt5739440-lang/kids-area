@@ -20,6 +20,7 @@ chCmpT:["مقارنة المبيعات اليومية بالفترة الساب�
 stkClr:["مسح حركة المخزون","Clear stock movements"],stkClrConf:["سيتم مسح # حركة نهائيًا من سجل حركة المخزون (الكميات الحالية للأصناف لن تتغير، لكن تقرير مبيعات الأصناف للفترات السابقة سيتأثر). متأكد؟","# stock movements will be permanently deleted (current stock quantities are unchanged, but past item-sales reports will be affected). Sure?"],stkClrDone:["تم مسح حركة المخزون","Stock movements cleared"],
 setupCode:["كود الإعداد (من صاحب النظام)","Setup code (from the system owner)"],setupCodeBad:["كود الإعداد غير صحيح","Wrong setup code"],setupCodeLock:["محاولات كثيرة، انتظر قليلًا","Too many attempts, wait a moment"],
 vPause:["إيقاف الوقت","Pause timer"],vResume:["تشغيل الوقت","Resume timer"],vPaused:["متوقف","Paused"],
+coAlready:["هذه الزيارة سُجّل خروجها من جهاز آخر","This visit was already checked out on another device"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -2584,6 +2585,18 @@ async function syPull(){
   if(me&&$("#modal")&&$("#modal").hidden&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))render()}
  return changed;
 }
+/* حارس الخروج: قبل تسجيل خروج (فردي أو جماعي) نسحب أحدث بيانات؛ لو الزيارة خرجت من جهاز آخر لا نُصدر فاتورة ثانية */
+async function coFresh(ids){
+ if(SY.on){try{await syPull()}catch(e){}}
+ const bad=ids.some(id=>{const v=S.visits.find(x=>x.id===id);return !v||v.status!=="in"});
+ if(bad){toast(t("coAlready"));closeModal();render()}
+ return !bad;
+}
+{const _cc=confirmCheckout,_cg=confirmGroupCheckout;   // بدون مزامنة يعمل الأصل فورًا كما كان
+ confirmCheckout=function(){const o=window._co,a=arguments,me_=this;if(!SY.on||!o||!o.id)return _cc.apply(me_,a);
+  return coFresh([o.id]).then(ok=>{if(ok)return _cc.apply(me_,a)})};
+ confirmGroupCheckout=function(){const o=window._co,a=arguments,me_=this;if(!SY.on||!o||!o.group)return _cg.apply(me_,a);
+  return coFresh(o.items.map(it=>it.v.id)).then(ok=>{if(!ok)return;o.items.forEach(it=>{it.v=S.visits.find(x=>x.id===it.v.id)||it.v});return _cg.apply(me_,a)})}}
 async function syRun(){
  if(!SY.on||syBusy)return;syBusy=true;
  try{
