@@ -633,7 +633,7 @@ function confirmCheckout(){
  closeModal();
  if(!lines.length){fin(null);if(pr)printHTML(receiptExit(v));return}
  if(!requireShift())return;
- payOpen({title:t("exitTitle")+" – "+C(v.childId).name,lines:lines,gid:v.guardianId,print:pr,onDone:fin});
+ payOpen({title:t("exitTitle")+" – "+C(v.childId).name,lines:lines,gid:v.guardianId,print:pr,onDone:fin,invId:"co_"+v.id});
 }
 
 /* ---- group check-out: all of one guardian's children in a single payment ---- */
@@ -702,7 +702,7 @@ function confirmGroupCheckout(){
  closeModal();
  if(!lines.length){fin(null);if(pr)printHTML(receiptExitGroup(vals.map(x=>x.v),null));return}
  if(!requireShift())return;
- payOpen({title:t("grpTitle")+" – "+G(first.guardianId).name,lines:lines,gid:first.guardianId,print:pr,onDone:fin,customPrint:inv=>printHTML(receiptExitGroup(vals.map(x=>x.v),inv))});
+ payOpen({title:t("grpTitle")+" – "+G(first.guardianId).name,lines:lines,gid:first.guardianId,print:pr,onDone:fin,invId:"co_"+vals.map(x=>x.v.id).sort().join("_"),customPrint:inv=>printHTML(receiptExitGroup(vals.map(x=>x.v),inv))});
 }
 
 /* ============ WhatsApp click-to-chat (no API, nothing sent automatically) ============ */
@@ -917,7 +917,7 @@ function pCalc(){
  d=r2(Math.min(elig,d));const lv=P.loy?r2(Math.max(0,Math.min(P.loy.value,elig-d))):0;return {sub:sub,d:r2(d+lv),dm:d,lv:lv,elig:elig,total:r2(sub-d-lv)};
 }
 function payOpen(o){
- P={customPrint:o.customPrint||null,title:o.title,lines:o.lines,gid:o.gid||null,print:o.print!==false,onDone:o.onDone,noDisc:!!o.noDisc,noPrepaid:!!o.noPrepaid,noCredit:!!o.noCredit,coupon:null,loy:null,disc:{type:"pct",value:0,reason:"",by:null,open:false},rows:[]};
+ P={invId:o.invId||null,customPrint:o.customPrint||null,title:o.title,lines:o.lines,gid:o.gid||null,print:o.print!==false,onDone:o.onDone,noDisc:!!o.noDisc,noPrepaid:!!o.noPrepaid,noCredit:!!o.noCredit,coupon:null,loy:null,disc:{type:"pct",value:0,reason:"",by:null,open:false},rows:[]};
  P.rows=[{m:"cash",a:pCalc().total}];payRender();
 }
 function payRender(){
@@ -968,7 +968,8 @@ function payConfirm(){
  const now=Date.now(),credit=r2(P.rows.filter(r=>r.m==="credit").reduce((s,r)=>s+r.a,0));
  const disc=P.coupon?{type:P.coupon.type,value:P.coupon.value,amount:c.d,reason:t("couponLbl")+" "+P.coupon.code,by:null}:{type:P.disc.type,value:P.disc.value,amount:c.d,reason:P.disc.reason.trim(),by:P.disc.by?P.disc.by.id:null};
  if(P.loy){const lr=t("loyTitle")+" "+P.loy.name;disc.reason=(disc.reason?disc.reason+" + ":"")+lr;if(!(c.dm>0)){disc.type="amt";disc.value=c.lv}}
- const inv={id:uid(),no:nextNo("invoice"),cashier:me.id,createdAt:now,shift:sh.id,
+ if(P.invId&&S.invoices.some(x=>x.id===P.invId)){toast(t("coAlready"));P=null;closeModal();render();return}
+ const inv={id:P.invId||uid(),no:nextNo("invoice"),cashier:me.id,createdAt:now,shift:sh.id,
   lines:P.lines.map(l=>({type:l.type,name:l.name,qty:l.qty,price:l.price,total:r2(l.price*l.qty),ret:0,pid:l.pid||null,ovBy:l.ovBy||null})),
   sub:c.sub,disc:disc,total:c.total,coupon:P.coupon?P.coupon.code:null,
   payments:P.rows.filter(r=>r.m!=="credit"&&r.a>0).map(r=>({m:r.m,a:r2(r.a),shift:sh.id,at:now})),
