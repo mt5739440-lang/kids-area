@@ -26,5 +26,14 @@ const w=dom.window,$=s=>w.document.querySelector(s),E=c=>w.eval(c);let bad=0;con
  // 4) سيرفر قديم (404): كتابة مباشرة كما كان
  calls.length=0;mode="old";E("APIN='4821'");await E("syPush()");
  ok(calls.some(c=>c.p==="/rest/v1/docs"&&c.b&&c.b.some(r=>r.collection==="users"))&&E("!SYQQ['users|x']"),"old server (404): falls back to direct write");
+ // 5) مدير بلا PIN في الذاكرة: تظهر نافذة طلب PIN، وبعد إدخال صحيح يُرسل
+ calls.length=0;mode="ok";q();E("me={id:'a',role:'admin'};pinSet(me,'4821');APIN=null;window._apAsk=0;closeModal()");
+ await E("syPush()");
+ ok(!$("#modal").hidden&&!!$("#apin"),"admin without PIN in memory: PIN dialog shown");
+ $("#apin").value="9999";w.apinOk();ok(E("APIN")===null,"wrong PIN rejected locally (no server attempt)");
+ $("#apin").value="4821";w.apinOk();ok(E("APIN")==="4821"&&$("#modal").hidden,"right PIN accepted, dialog closed");
+ // 6) فشل إرسال المستخدمين (500) لا يوقف رفع الزيارات
+ q();E("APIN='4821'");const f0=w.fetch;w.fetch=async(url,req)=>{const p=new URL(url).pathname;if(p.includes("admin_write"))return {ok:false,status:500,text:async()=>"{}"};return f0(url,req)};
+ await E("syPush()");ok(E("!SYQQ['visits|v']&&!!SYQQ['users|x']"),"users failure does not block visits push");
  process.exit(bad?1:0);
 })();
