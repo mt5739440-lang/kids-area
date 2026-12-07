@@ -21,6 +21,7 @@ stkClr:["مسح حركة المخزون","Clear stock movements"],stkClrConf:["�
 setupCode:["كود الإعداد (من صاحب النظام)","Setup code (from the system owner)"],setupCodeBad:["كود الإعداد غير صحيح","Wrong setup code"],setupCodeLock:["محاولات كثيرة، انتظر قليلًا","Too many attempts, wait a moment"],
 vPause:["إيقاف الوقت","Pause timer"],vResume:["تشغيل الوقت","Resume timer"],vPaused:["متوقف","Paused"],
 coAlready:["هذه الزيارة سُجّل خروجها من جهاز آخر","This visit was already checked out on another device"],
+usrSrvNo:["تعديل المستخدمين لم يُرسل للسيرفر: أعد تسجيل دخول المدير","User changes not sent to server: sign in again as admin"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -357,7 +358,7 @@ function setupAdmin(){
  if(p1!==p2){toast(t("setupMismatch"));return}
  if(pinWeak(p1)){toast(t("setupWeak"));return}
  const u={id:uid(),name:name,role:"admin",active:true,branch:"all"};pinSet(u,p1);S.users.push(u);
- me=u;log("first admin created",name);bindBranch();try{sessionStorage.setItem("ls_user",u.id)}catch(e){}save();view="present";render();
+ me=u;APIN=p1;log("first admin created",name);bindBranch();try{sessionStorage.setItem("ls_user",u.id)}catch(e){}save();view="present";render();
 }
 /* حماية الدخول: قفل مؤقت بعد 5 محاولات خاطئة لنفس المستخدم، ويتضاعف زمن القفل (30ث، 60ث، 2د ... حتى 15د) */
 const PINFK="ls_pinfail";
@@ -371,7 +372,7 @@ function doLogin(){
  if(lk){toast(t("pinLocked")+" "+lk+" "+t("secs"));return}
  if(!u||!pinOk(u,norm($("#lp").value))){if(u){pinFailAdd(u.id);save()}toast(t("wrongPin"));return}
  {const o=pinFails();if(o[u.id]){delete o[u.id];pinFailSave(o)}}
- me=u;bindBranch();try{sessionStorage.setItem("ls_user",u.id)}catch(e){}log("login");autoBackup();save();view="present";render();
+ me=u;APIN=(u.role==="admin"||u.role==="ops")?norm($("#lp").value):null;bindBranch();try{sessionStorage.setItem("ls_user",u.id)}catch(e){}log("login");autoBackup();save();view="present";render();
 }
 /* خروج تلقائي عند عدم النشاط (الافتراضي 30 دقيقة؛ S.settings.idleMin=0 لإيقافه) */
 let lastAct=Date.now();
@@ -379,7 +380,7 @@ function idleLimit(){const m=S&&S.settings&&S.settings.idleMin;return (m==null?3
 function idleCheck(){if(!me)return;const L=idleLimit();if(L>0&&Date.now()-lastAct>L){toast(t("idleOut"));logout()}}
 ["click","keydown","touchstart","mousemove"].forEach(e=>document.addEventListener(e,()=>{lastAct=Date.now()},{passive:true,capture:true}));
 setInterval(idleCheck,30000);
-function logout(){log("logout");save();me=null;try{sessionStorage.removeItem("ls_user")}catch(e){}render()}
+function logout(){log("logout");save();me=null;APIN=null;try{sessionStorage.removeItem("ls_user")}catch(e){}render()}
 
 /* ============ present now ============ */
 views.present=function(){
@@ -2533,8 +2534,22 @@ async function syLogin(email,pw){
  if(!r.ok||!r.json||!r.json.access_token)return false;
  SY.tok=r.json.access_token;SY.ref=r.json.refresh_token||null;SY.email=email;sySave();return true;
 }
+let APIN=null; /* رقم المدير في الذاكرة فقط (لا يُحفظ) لإرسال تعديلات المستخدمين عبر دالة السيرفر */
+async function syPushUsers(){
+ const ks=Object.keys(SYQQ).filter(k=>SYQQ[k].collection==="users");if(!ks.length||!APIN||!me||(me.role!=="admin"&&me.role!=="ops"))return;
+ const objs=ks.map(k=>SYQQ[k]);
+ const r=await syReq("POST","/rest/v1/rpc/admin_write",{p_pin:APIN,p_rows:objs.map(q=>({collection:"users",id:q.id,branch_id:q.branch_id||"",data:q.data,deleted:!!q.deleted}))});
+ if(r.status===404){ /* السيرفر قبل 09: كتابة مباشرة كما كان */
+  const d=await syReq("POST","/rest/v1/docs?on_conflict=collection,id",objs.map(q=>({collection:q.collection,id:q.id,branch_id:q.branch_id,data:q.data,deleted:q.deleted})),{Prefer:"resolution=merge-duplicates,return=minimal"});
+  if(!d.ok)throw d;ks.forEach((k,j)=>{if(SYQQ[k]===objs[j])delete SYQQ[k]});sySave();return}
+ if(!r.ok)throw r;
+ if(r.json&&r.json.ok){ks.forEach((k,j)=>{if(SYQQ[k]===objs[j])delete SYQQ[k]});sySave();return}
+ if(r.json&&r.json.err==="bad pin")APIN=null;
+ if(Date.now()-(window._uw||0)>60000){window._uw=Date.now();toast(t("usrSrvNo"))}
+}
 async function syPush(){
- const keys=Object.keys(SYQQ);
+ await syPushUsers();
+ const keys=Object.keys(SYQQ).filter(k=>SYQQ[k].collection!=="users");
  for(let i=0;i<keys.length;i+=200){const part=keys.slice(i,i+200),objs=part.map(k=>SYQQ[k]);
   const r=await syReq("POST","/rest/v1/docs?on_conflict=collection,id",objs.map(q=>({collection:q.collection,id:q.id,branch_id:q.branch_id,data:q.data,deleted:q.deleted})),{Prefer:"resolution=merge-duplicates,return=minimal"});
   if(!r.ok)throw r;
