@@ -21,6 +21,7 @@ stkClr:["مسح حركة المخزون","Clear stock movements"],stkClrConf:["�
 setupCode:["كود الإعداد (من صاحب النظام)","Setup code (from the system owner)"],setupCodeBad:["كود الإعداد غير صحيح","Wrong setup code"],setupCodeLock:["محاولات كثيرة، انتظر قليلًا","Too many attempts, wait a moment"],
 vPause:["إيقاف الوقت","Pause timer"],vResume:["تشغيل الوقت","Resume timer"],vPaused:["متوقف","Paused"],
 coAlready:["هذه الزيارة سُجّل خروجها من جهاز آخر","This visit was already checked out on another device"],
+apinTitle:["تأكيد المدير","Admin confirmation"],apinHint:["توجد تعديلات على المستخدمين لم تُرسل للسيرفر. اكتب الرقم السري للمدير لإرسالها.","User changes are waiting to be sent. Enter the admin PIN to send them."],pinLbl:["الرقم السري","PIN"],apinGo:["إرسال","Send"],
 usrSrvNo:["تعديل المستخدمين لم يُرسل للسيرفر: أعد تسجيل دخول المدير","User changes not sent to server: sign in again as admin"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
@@ -2535,8 +2536,17 @@ async function syLogin(email,pw){
  SY.tok=r.json.access_token;SY.ref=r.json.refresh_token||null;SY.email=email;sySave();return true;
 }
 let APIN=null; /* رقم المدير في الذاكرة فقط (لا يُحفظ) لإرسال تعديلات المستخدمين عبر دالة السيرفر */
+function apinAsk(){
+ const m=$("#modal");if(!m||!m.hidden||Date.now()-(window._apAsk||0)<300000)return;window._apAsk=Date.now();
+ modal("<h3>"+t("apinTitle")+'</h3><p class="muted">'+t("apinHint")+'</p><label>'+t("pinLbl")+'<input id="apin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" onkeydown="if(event.key===\'Enter\')apinOk()"></label><div class="row"><button class="btn pri" onclick="apinOk()">'+t("apinGo")+'</button><button class="btn" onclick="closeModal()">'+t("cancel")+"</button></div>");
+ setTimeout(()=>{const e=$("#apin");if(e)e.focus()},50)}
+function apinOk(){const v=norm(($("#apin")||{}).value||"");
+ if(!/^\d{4}$/.test(v)){toast(t("setupPin4"));return}
+ if(!me||!pinOk(me,v)){toast(t("wrongPin"));return}
+ APIN=v;closeModal();if(typeof syRun==="function")syRun()}
 async function syPushUsers(){
- const ks=Object.keys(SYQQ).filter(k=>SYQQ[k].collection==="users");if(!ks.length||!APIN||!me||(me.role!=="admin"&&me.role!=="ops"))return;
+ const ks=Object.keys(SYQQ).filter(k=>SYQQ[k].collection==="users");if(!ks.length||!me||(me.role!=="admin"&&me.role!=="ops"))return;
+ if(!APIN){apinAsk();return}
  const objs=ks.map(k=>SYQQ[k]);
  const r=await syReq("POST","/rest/v1/rpc/admin_write",{p_pin:APIN,p_rows:objs.map(q=>({collection:"users",id:q.id,branch_id:q.branch_id||"",data:q.data,deleted:!!q.deleted}))});
  if(r.status===404){ /* السيرفر قبل 09: كتابة مباشرة كما كان */
@@ -2548,7 +2558,7 @@ async function syPushUsers(){
  if(Date.now()-(window._uw||0)>60000){window._uw=Date.now();toast(t("usrSrvNo"))}
 }
 async function syPush(){
- await syPushUsers();
+ try{await syPushUsers()}catch(e){if(e&&e.status===401)throw e}
  const keys=Object.keys(SYQQ).filter(k=>SYQQ[k].collection!=="users");
  for(let i=0;i<keys.length;i+=200){const part=keys.slice(i,i+200),objs=part.map(k=>SYQQ[k]);
   const r=await syReq("POST","/rest/v1/docs?on_conflict=collection,id",objs.map(q=>({collection:q.collection,id:q.id,branch_id:q.branch_id,data:q.data,deleted:q.deleted})),{Prefer:"resolution=merge-duplicates,return=minimal"});
