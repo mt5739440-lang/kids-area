@@ -22,6 +22,7 @@ setupCode:["كود الإعداد (من صاحب النظام)","Setup code (fro
 vPause:["إيقاف الوقت","Pause timer"],vResume:["تشغيل الوقت","Resume timer"],vPaused:["متوقف","Paused"],
 coAlready:["هذه الزيارة سُجّل خروجها من جهاز آخر","This visit was already checked out on another device"],
 apinTitle:["تأكيد المدير","Admin confirmation"],apinHint:["توجد تعديلات على المستخدمين لم تُرسل للسيرفر. اكتب الرقم السري للمدير لإرسالها.","User changes are waiting to be sent. Enter the admin PIN to send them."],pinLbl:["الرقم السري","PIN"],apinGo:["إرسال","Send"],
+resetSync:["لا يمكن إعادة تعيين البيانات والمزامنة شغّالة (ستحذف بيانات كل الفروع). افصل المزامنة أولًا.","Cannot reset data while sync is on (it would wipe every branch). Disconnect sync first."],moneyKeep:["السجلات المالية لا تُحذف من السيرفر؛ تم تجاهل الحذف.","Financial records are never deleted on the server; the deletion was ignored."],
 usrSrvNo:["تعديل المستخدمين لم يُرسل للسيرفر: أعد تسجيل دخول المدير","User changes not sent to server: sign in again as admin"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
@@ -839,7 +840,7 @@ function saveSettings(){
  np.forEach(x=>Object.assign(x[0],x[1]));
  log("settings",chgTxt(bfS,snapS(),LS)||"no change");save();toast(t("saved"));render();
 }
-function resetDemo(){if(!confirm(t("resetSure")))return;DB=freshDB();CUR="b1";S=compose(CUR);migrate(S);syncOut();me=null;try{sessionStorage.removeItem("ls_branch")}catch(e){}try{sessionStorage.removeItem("ls_user")}catch(e){}save();render()}
+function resetDemo(){if(SY.on){toast(t("resetSync"));return}if(!confirm(t("resetSure")))return;DB=freshDB();CUR="b1";S=compose(CUR);migrate(S);syncOut();me=null;try{sessionStorage.removeItem("ls_branch")}catch(e){}try{sessionStorage.removeItem("ls_user")}catch(e){}save();render()}
 
 /* ============ audit ============ */
 views.audit=function(){
@@ -2562,7 +2563,12 @@ async function syPush(){
  const keys=Object.keys(SYQQ).filter(k=>SYQQ[k].collection!=="users");
  for(let i=0;i<keys.length;i+=200){const part=keys.slice(i,i+200),objs=part.map(k=>SYQQ[k]);
   const r=await syReq("POST","/rest/v1/docs?on_conflict=collection,id",objs.map(q=>({collection:q.collection,id:q.id,branch_id:q.branch_id,data:q.data,deleted:q.deleted})),{Prefer:"resolution=merge-duplicates,return=minimal"});
-  if(!r.ok)throw r;
+  if(!r.ok){
+   if(r.text&&r.text.indexOf("financial records cannot be deleted")>=0){ /* حارس الأموال: نُسقط طلبات إخفاء الفواتير/الورديات/المرتجعات ونكمل */
+    const MONEY={invoices:1,shifts:1,refunds:1};let dropped=0;
+    part.forEach((k,j)=>{const q=objs[j];if(q.deleted&&MONEY[q.collection]&&SYQQ[k]===q){delete SYQQ[k];delete SYHH[k];dropped++}});
+    sySave();if(dropped){toast(t("moneyKeep"));return syPush()}}
+   throw r}
   part.forEach((k,j)=>{if(SYQQ[k]===objs[j])delete SYQQ[k]});sySave();}
 }
 function syApply(rows){
