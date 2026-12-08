@@ -146,3 +146,8 @@ button,.btn,.pbtn,nav button{touch-action:manipulation;-webkit-tap-highlight-col
 .pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:12px}
 .pager .btn[disabled]{opacity:.4;cursor:default}
 .vnote{color:var(--ink);font-weight:600}
+
+/* الحاضرون: كل طفل في سطر واحد */
+table.one td,table.one th{white-space:nowrap}
+table.one td .muted{display:inline;margin-inline-start:8px}
+table.one td .btn.sm{margin:0 2px}
