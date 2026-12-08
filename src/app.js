@@ -281,10 +281,13 @@ function receiptEntry(vs){
 function receiptExitGroup(vs,inv){
  const g=G(vs[0].guardianId),ts=vs[0].checkOut;let tot=0;
  let h=rcptHead(t("rcptExit"),vs[0].rno+(inv?" / "+inv.no:""),ts)+'<div class="r"><span>'+t("guardian")+'</span><span class="b">'+esc(g.name)+"</span></div><hr>";
- vs.forEach(v=>{const dur=Math.round((v.checkOut-v.checkIn-(v.pausedMs||0))/60000);tot+=(v.total||0)+(v.itemsTotal||0);
-  h+='<div class="kid"><div class="b">'+esc(C(v.childId).name)+'</div><div class="r"><span>'+t("checkIn")+'</span><span>'+fTime(v.checkIn)+'</span></div><div class="r"><span>'+t("checkOut")+'</span><span>'+fTime(v.checkOut)+'</span></div><div class="r"><span>'+t("duration")+'</span><span>'+fMin(dur)+'</span></div><div class="r"><span>'+t("plan")+'</span><span>'+esc(pn(v))+"</span></div>"+
+ vs.forEach(v=>{const dur=Math.round((v.checkOut-v.checkIn-(v.pausedMs||0))/60000),sub=(v.total||0)+(v.itemsTotal||0),its=vItems(v);tot+=sub;
+  /* إيصال مضغوط: سطر للاسم والمجموع، سطر واحد للوقت والمدة والباقة، سطر للسعر، سطر واحد لكل البنود */
+  h+='<div class="kid"><div class="r b"><span>'+esc(C(v.childId).name)+'</span><span>'+esc(money(sub))+'</span></div>'+
+  '<div class="r" style="font-size:11px"><span>'+fTime(v.checkIn)+" → "+fTime(v.checkOut)+" • "+fMin(dur)+" • "+esc(pn(v))+"</span></div>"+
   (v.payMode==="pkg"?'<div class="r"><span>'+t("fromPackage")+'</span><span>'+fMin(v.pkgMins||0)+"</span></div>":'<div class="r"><span>'+t("planPrice")+'</span><span>'+esc(money(v.price))+"</span></div>")+
-  (v.lateFee>0?'<div class="r"><span>'+t("late")+" ("+fMin(v.lateMin)+')</span><span>'+esc(money(v.lateFee))+"</span></div>":"")+vItems(v).map(x=>'<div class="r"><span>'+esc(x.name)+(x.qty>1?" ×"+x.qty:"")+'</span><span>'+esc(money(x.qty*x.price))+"</span></div>").join("")+"</div><hr>";
+  (v.lateFee>0?'<div class="r"><span>'+t("late")+" ("+fMin(v.lateMin)+')</span><span>'+esc(money(v.lateFee))+"</span></div>":"")+
+  (its.length?'<div class="r"><span>'+its.map(x=>esc(x.name)+(x.qty>1?" ×"+x.qty:"")).join("، ")+'</span><span>'+esc(money(its.reduce((a,x)=>a+x.qty*x.price,0)))+"</span></div>":"")+"</div><hr>";
  });
  if(inv&&inv.disc&&inv.disc.amount>0)h+='<div class="r"><span>'+t("discount")+'</span><span>-'+esc(money(inv.disc.amount))+"</span></div>";
  h+='<div class="r b"><span>'+t("total")+'</span><span>'+esc(money(inv?inv.total:tot))+'</span></div><hr><div class="c">'+t("thanks")+"</div>";
