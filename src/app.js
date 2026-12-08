@@ -23,6 +23,7 @@ vPause:["إيقاف الوقت","Pause timer"],vResume:["تشغيل الوقت",
 coAlready:["هذه الزيارة سُجّل خروجها من جهاز آخر","This visit was already checked out on another device"],
 apinTitle:["تأكيد المدير","Admin confirmation"],apinHint:["توجد تعديلات على المستخدمين لم تُرسل للسيرفر. اكتب الرقم السري للمدير لإرسالها.","User changes are waiting to be sent. Enter the admin PIN to send them."],pinLbl:["الرقم السري","PIN"],apinGo:["إرسال","Send"],
 resetSync:["لا يمكن إعادة تعيين البيانات والمزامنة شغّالة (ستحذف بيانات كل الفروع). افصل المزامنة أولًا.","Cannot reset data while sync is on (it would wipe every branch). Disconnect sync first."],moneyKeep:["السجلات المالية لا تُحذف من السيرفر؛ تم تجاهل الحذف.","Financial records are never deleted on the server; the deletion was ignored."],
+stUse:["مساحة التخزين المحلي","Local storage used"],stWarn:["مساحة التخزين المحلي وصلت #% — نزّل نسخة احتياطية وبلّغ الدعم قبل أن تمتلئ","Local storage is #% full — download a backup and contact support before it fills"],
 usrSrvNo:["تعديل المستخدمين لم يُرسل للسيرفر: أعد تسجيل دخول المدير","User changes not sent to server: sign in again as admin"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
@@ -377,7 +378,7 @@ function doLogin(){
  if(lk){toast(t("pinLocked")+" "+lk+" "+t("secs"));return}
  if(!u||!pinOk(u,norm($("#lp").value))){if(u){pinFailAdd(u.id);save()}toast(t("wrongPin"));return}
  {const o=pinFails();if(o[u.id]){delete o[u.id];pinFailSave(o)}}
- me=u;APIN=(u.role==="admin"||u.role==="ops")?norm($("#lp").value):null;bindBranch();try{sessionStorage.setItem("ls_user",u.id)}catch(e){}log("login");autoBackup();save();view="present";render();
+ me=u;APIN=(u.role==="admin"||u.role==="ops")?norm($("#lp").value):null;bindBranch();try{sessionStorage.setItem("ls_user",u.id)}catch(e){}log("login");autoBackup();save();view="present";render();setTimeout(lsWarn,1500);
 }
 /* خروج تلقائي عند عدم النشاط (الافتراضي 30 دقيقة؛ S.settings.idleMin=0 لإيقافه) */
 let lastAct=Date.now();
@@ -2327,6 +2328,10 @@ function brCopyPrices(){
 }
 
 /* ---- backups ---- */
+/* مساحة التخزين المحلي: نقدّر المستخدم بعدد الحروف مقابل حد محافظ 5 ملايين حرف */
+const LS_LIMIT=5000000;
+function lsUsage(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||"").length}}catch(e){}return {chars:n,pct:Math.min(100,Math.round(n*100/LS_LIMIT))}}
+function lsWarn(){if(!me||!can("reset"))return;const u=lsUsage();if(u.pct<60)return;const d=dayKey(Date.now());let last="";try{last=localStorage.getItem("ls_stwarn")||""}catch(e){}if(last===d)return;try{localStorage.setItem("ls_stwarn",d)}catch(e){}toast(t("stWarn").replace("#",u.pct))}
 function getBackups(){try{const a=JSON.parse(localStorage.getItem(BKKEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
 function putBackups(a){
  while(true){try{localStorage.setItem(BKKEY,JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;a.shift()}}
@@ -2389,7 +2394,7 @@ function bkFile(inp){
 function bkRestoreAt(i){const a=getBackups();if(a[i])restoreDB(a[i].data,"auto "+fDate(a[i].at)+" "+fTime(a[i].at))}
 views.backupBody=function(){
  const a=getBackups(),kinds={auto:"bkAuto",manual:"bkManual",pre:"bkPre"};
- (window._hT||$("#view")).innerHTML='<div class="card"><h3>'+t("bkTitle")+'</h3><div class="muted">'+t("bkWarn")+'</div><div class="kpis">'+kpi(t("bkLast"),a.length?fDate(a[a.length-1].at)+" "+fTime(a[a.length-1].at):t("bkNone"))+kpi(t("bkCount"),a.length)+'</div><div class="row"><button class="btn pri" onclick="bkNow()">'+t("bkNow")+'</button><button class="btn" onclick="bkDownload()">'+t("bkDownload")+"</button>"+(can("reset")?'<label class="btn" style="cursor:pointer">'+t("bkRestoreFile")+'<input type="file" id="bkf" accept=".json,application/json" style="display:none" onchange="bkFile(this)"></label>':"")+(can("settings")&&a.length?'<button class="btn" onclick="bkDeleteOld()">'+t("bkDelOld")+'</button><button class="btn bad" onclick="bkDeleteAll()">'+t("bkDelAll")+"</button>":"")+'</div></div><div class="card"><h3>'+t("bkList")+'</h3><table><thead><tr><th>'+t("time")+"</th><th>"+t("bkKind")+"</th><th>"+t("user")+"</th><th>"+t("bkSize")+"</th><th></th></tr></thead><tbody>"+
+ (window._hT||$("#view")).innerHTML='<div class="card"><h3>'+t("bkTitle")+'</h3><div class="muted">'+t("bkWarn")+'</div><div class="kpis">'+kpi(t("bkLast"),a.length?fDate(a[a.length-1].at)+" "+fTime(a[a.length-1].at):t("bkNone"))+kpi(t("bkCount"),a.length)+kpi(t("stUse"),lsUsage().pct+"%")+'</div><div class="row"><button class="btn pri" onclick="bkNow()">'+t("bkNow")+'</button><button class="btn" onclick="bkDownload()">'+t("bkDownload")+"</button>"+(can("reset")?'<label class="btn" style="cursor:pointer">'+t("bkRestoreFile")+'<input type="file" id="bkf" accept=".json,application/json" style="display:none" onchange="bkFile(this)"></label>':"")+(can("settings")&&a.length?'<button class="btn" onclick="bkDeleteOld()">'+t("bkDelOld")+'</button><button class="btn bad" onclick="bkDeleteAll()">'+t("bkDelAll")+"</button>":"")+'</div></div><div class="card"><h3>'+t("bkList")+'</h3><table><thead><tr><th>'+t("time")+"</th><th>"+t("bkKind")+"</th><th>"+t("user")+"</th><th>"+t("bkSize")+"</th><th></th></tr></thead><tbody>"+
   (a.length?a.map((x,i)=>"<tr><td>"+fDate(x.at)+" "+fTime(x.at)+"</td><td>"+t(kinds[x.kind]||"bkManual")+"</td><td>"+esc(x.by||"")+"</td><td>"+Math.round(x.data.length/1024)+" KB</td><td>"+(can("reset")?'<button class="btn sm" onclick="bkRestoreAt('+i+')">'+t("bkRestore")+"</button> ":"")+(can("settings")?'<button class="btn sm bad" onclick="bkDeleteAt('+i+')">'+t("bkDelOne")+"</button>":"")+"</td></tr>").reverse().join(""):'<tr><td colspan="5" class="muted">'+t("bkNone")+"</td></tr>")+"</tbody></table></div>";
 };
 setInterval(autoBackup,60000);
