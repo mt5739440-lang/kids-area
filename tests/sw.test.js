@@ -11,7 +11,7 @@ function mk(fetchImpl,pre){
 (async()=>{
  // install tolerates a missing file
  let w=[];const m=mk(async r=>r.url.includes("icon-512")?new Response("",{status:404}):new Response("ok"));
- await new Promise(res=>m.L.install({waitUntil:p=>p.then(res)}));ok(m.store.size===6,"install caches the rest when one file 404s ("+m.store.size+")");
+ await new Promise(res=>m.L.install({waitUntil:p=>p.then(res)}));ok(m.store.size===7,"install caches the rest when one file 404s ("+m.store.size+")");
  ok(m.reloads.every(x=>x==="reload"),"install requests use cache:reload");
  // CORE failure aborts install (old cache stays), OPT failure does not
  let failed=false;const mc=mk(async r=>r.url.endsWith("/app.js")?new Response("",{status:500}):new Response("ok"));
