@@ -1,9 +1,11 @@
-/* تحميل التخزين (اختياري بمفتاح ?idb=1): يقرأ IndexedDB قبل app.js (لأن app.js يعمل بشكل متزامن) ثم يحمّل app.js.
+/* تحميل التخزين (اختياري بمفتاح ?idb=1): يقرأ IndexedDB قبل ملفات src/js (لأنها تعمل بشكل متزامن) ثم يحمّلها بالترتيب.
    لمرة واحدة ينقل ls_db2 و ls_backups من localStorage إلى IndexedDB مع التحقق قبل حذف النسخة القديمة.
    عند أي مشكلة (لا IndexedDB، فشل، مهلة) يعمل التطبيق على localStorage كما كان تمامًا. */
 (function(){
+ /* ملفات التطبيق بالترتيب (تُنفَّذ بنفس الترتيب). تُراجَع مع sw.js وsrc/js بواسطة tests/modules.test.js */
+ var JS=["js/01-i18n.js","js/02-core.js","js/03-visits.js","js/04-pos.js","js/05-parties.js","js/06-hr.js","js/07-ops.js","js/08-reports.js","js/09-branches.js","js/10-sync.js","js/11-launch-import.js","js/12-extras.js","js/13-loyalty-keyboard.js","js/14-security.js"];
  var KEYS=["ls_db2","ls_backups"],NAME="ka-store",done=false,timer;
- function boot(pre){if(done)return;done=true;clearTimeout(timer);window.__KA_PRE=pre||null;var s=document.createElement("script");s.src="app.js";document.body.appendChild(s)}
+ function boot(pre){if(done)return;done=true;clearTimeout(timer);window.__KA_PRE=pre||null;JS.forEach(function(f){var s=document.createElement("script");s.src=f;s.async=false;document.body.appendChild(s)})}
  timer=setTimeout(function(){boot(null)},4000);
  function ready(db,kv){window.__KA_DB=db;try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}boot({ok:true,kv:kv})}
  function migrate(db,kv){

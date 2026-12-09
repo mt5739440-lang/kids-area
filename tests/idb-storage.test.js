@@ -1,4 +1,4 @@
-// النقل إلى IndexedDB: preload.js (هجرة آمنة + رجوع تلقائي) وطبقة KV في app.js. node tests/idb-storage.test.js <html>
+// النقل إلى IndexedDB: preload.js (هجرة آمنة + رجوع تلقائي) وطبقة KV في src/js. node tests/idb-storage.test.js <html>
 const {JSDOM}=require("jsdom"),fs=require("fs"),path=require("path");
 let bad=0;const ok=(c,m)=>{console.log((c?"PASS ":"FAIL ")+m);if(!c)bad++};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -14,7 +14,7 @@ async function runPreload(opts){
  if(opts.ls)Object.keys(opts.ls).forEach(k=>w.localStorage.setItem(k,opts.ls[k]));if(opts.flag!==false)w.localStorage.setItem("ls_idb","1");
  let idb=null;if(opts.idb!==false){idb=mkIdb(opts.idbOpt);w.indexedDB=idb}
  w.eval(fs.readFileSync(path.join(__dirname,"..","src","preload.js"),"utf8"));
- await wait(60);return {w,idb,script:w.document.querySelector('script[src="app.js"]')};
+ await wait(60);return {w,idb,script:w.document.querySelector('script[src="js/01-i18n.js"]')};
 }
 (async()=>{
  // 1) هجرة أولى: localStorage -> IndexedDB، ثم حذف النسخة القديمة بعد التحقق
@@ -23,7 +23,7 @@ async function runPreload(opts){
  ok(r.idb.db.store.get("ls_db2")==='{"v":2}'&&r.idb.db.store.get("ls_backups")==='[1]',"first run: copied into IndexedDB");
  ok(r.w.localStorage.getItem("ls_db2")===null&&r.w.localStorage.getItem("ls_backups")===null,"first run: old localStorage copies removed after verification");
  ok(r.w.localStorage.getItem("ls_lang")==="ar","other localStorage keys untouched");
- ok(!!r.script,"app.js loaded after preload");
+ ok(!!r.script,"app files loaded after preload");
  // 2) تشغيل لاحق: القراءة من IndexedDB
  r=await runPreload({idbOpt:{init:[["ls_db2",'{"v":2,"x":1}']]}});
  ok(r.w.__KA_PRE&&r.w.__KA_PRE.kv.ls_db2==='{"v":2,"x":1}',"later run: reads from IndexedDB");

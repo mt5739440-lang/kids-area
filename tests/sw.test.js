@@ -11,16 +11,16 @@ function mk(fetchImpl,pre){
 (async()=>{
  // install tolerates a missing file
  let w=[];const m=mk(async r=>r.url.includes("icon-512")?new Response("",{status:404}):new Response("ok"));
- await new Promise(res=>m.L.install({waitUntil:p=>p.then(res)}));ok(m.store.size===7,"install caches the rest when one file 404s ("+m.store.size+")");
+ await new Promise(res=>m.L.install({waitUntil:p=>p.then(res)}));ok(m.store.size===20,"install caches the rest when one file 404s ("+m.store.size+")");
  ok(m.reloads.every(x=>x==="reload"),"install requests use cache:reload");
  // CORE failure aborts install (old cache stays), OPT failure does not
- let failed=false;const mc=mk(async r=>r.url.endsWith("/app.js")?new Response("",{status:500}):new Response("ok"));
+ let failed=false;const mc=mk(async r=>r.url.endsWith("/js/02-core.js")?new Response("",{status:500}):new Response("ok"));
  try{await new Promise((res,rej)=>mc.L.install({waitUntil:p=>p.then(res,rej)}))}catch(e){failed=true}ok(failed,"install fails when a CORE file fails");
  // cached hit: served at once, refresh awaited via waitUntil, stored without query
- const m2=mk(async()=>new Response("new"),{"/app.js":new Response("old")});let wu=null,rsp;
- m2.L.fetch({request:new Request("http://x/app.js?v=3"),respondWith:p=>rsp=p,waitUntil:p=>wu=p});
+ const m2=mk(async()=>new Response("new"),{"/js/02-core.js":new Response("old")});let wu=null,rsp;
+ m2.L.fetch({request:new Request("http://x/js/02-core.js?v=3"),respondWith:p=>rsp=p,waitUntil:p=>wu=p});
  const out=await rsp;ok(await out.text()==="old","cache hit returned first");ok(!!wu,"waitUntil bound to refresh");await wu;
- ok(m2.puts.join()==="/app.js"&&m2.strKeys[0]===true,"stored without query string, key is a plain string: "+m2.puts);
+ ok(m2.puts.join()==="/js/02-core.js"&&m2.strKeys[0]===true,"stored without query string, key is a plain string: "+m2.puts);
  // 206 not cached, no error
  const m3=mk(async()=>new Response("p",{status:206}));let r3;m3.L.fetch({request:new Request("http://x/a.js"),respondWith:p=>r3=p,waitUntil(){}});
  ok((await r3).status===206&&m3.puts.length===0,"206 passes through, not cached");

@@ -7,7 +7,7 @@ const fill=(c,n,p)=>{if($("#sc"))$("#sc").value=c;$("#sn").value=n;$("#sp").valu
 (async()=>{
 await new Promise(r=>setTimeout(r,300));
 ok(/^[0-9a-f]{64}$/.test(E("SETUP_H")),"real build ships a setup-code hash (not the plain code)");
-ok(!fs.readFileSync(__dirname+"/../src/app.js","utf8").includes(fs.existsSync("/tmp/setupcode.txt")?fs.readFileSync("/tmp/setupcode.txt","utf8").trim():"@@@@"),"plain code is not in app.js");
+ok(!fs.readdirSync(__dirname+"/../src/js").map(f=>fs.readFileSync(__dirname+"/../src/js/"+f,"utf8")).join("\n").includes(fs.existsSync("/tmp/setupcode.txt")?fs.readFileSync("/tmp/setupcode.txt","utf8").trim():"@@@@"),"plain code is not in app.js");
 ok(E("sha256('abc')")===crypto.createHash("sha256").update("abc").digest("hex"),"in-page sha256 matches node");
 ok(!!$("#sc"),"setup screen shows the code field");
 fill("wrong999","المدير","4829");w.setupAdmin();ok(E("S.users.length")===0,"wrong code refused");
