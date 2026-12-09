@@ -2195,6 +2195,21 @@ RT.gc=function(a,b){
  return {html:kp+rptTable(sh),sheets:[sh],pdf:kp+rptTable(sh)};
 };
 RT.history=function(){return {html:'<div id="hhost"></div>',host:true}};
+Object.assign(D,{rp_loy:["تقرير الولاء","Loyalty report"],rpLoyEarn:["مكتسبة","Earned"],rpLoyRed:["مستبدلة","Redeemed"],rpLoyAdj:["تعديلات/إلغاء","Adjust/void"],rpLoyBal:["الرصيد الحالي","Balance"],rpLoyVal:["قيمته","Value"],rpLoyLiab:["إجمالي الأرصدة القائمة","Outstanding points"],rpLoyLiabV:["قيمتها بالجنيه","Worth"],rpLoyMem:["أولياء أمور لديهم رصيد","Members with balance"],rpLoyNone:["لا توجد حركات نقاط ولاء","No loyalty activity"]});
+RT.loy=function(a,b){
+ const cfg=loyCfg(),M={};
+ (S.loyaltyTx||[]).forEach(x=>{const g=S.guardians.find(q=>q.id===x.gid);if(!g)return;const e=M[x.gid]=M[x.gid]||{g:g,earn:0,red:0,oth:0,bal:0,last:0};e.bal+=x.pts;
+  const d=dayKey(x.at);if(d<a||d>b)return;if(x.at>e.last)e.last=x.at;
+  if(x.type==="earn")e.earn+=x.pts;else if(x.type==="redeem")e.red+=-x.pts;else e.oth+=x.pts});
+ const arr=Object.values(M).sort((x,y)=>y.bal-x.bal||y.earn-x.earn),pv=cfg.ptVal||0;
+ const T=arr.reduce((o,e)=>({earn:o.earn+e.earn,red:o.red+e.red,oth:o.oth+e.oth,bal:o.bal+Math.max(0,e.bal),mem:o.mem+(e.bal>0?1:0)}),{earn:0,red:0,oth:0,bal:0,mem:0});
+ const head=[t("rpGuardian"),t("rpPhone"),t("rpLoyEarn"),t("rpLoyRed"),t("rpLoyAdj"),t("rpLoyBal"),t("rpLoyVal"),t("rpLastVisit")];
+ const rows=arr.map(e=>[e.g.name,phonesTxt(e.g),e.earn,e.red,e.oth,e.bal,r2(Math.max(0,e.bal)*pv),e.last?dayKey(e.last):"–"]);
+ const sh={name:t("rp_loy"),head:head,rows:rows.concat([[t("rpTotal"),"",T.earn,T.red,T.oth,T.bal,r2(T.bal*pv),""]]),total:true};
+ const kp='<div class="kpis">'+kpi(t("rpLoyEarn"),T.earn)+kpi(t("rpLoyRed"),T.red)+kpi(t("rpLoyLiab"),T.bal)+kpi(t("rpLoyLiabV"),money(r2(T.bal*pv)))+kpi(t("rpLoyMem"),T.mem)+"</div>";
+ const body=arr.length?kp+rptTable(sh):'<div class="card muted">'+t("rpLoyNone")+"</div>";
+ return {html:body,sheets:[sh],pdf:body};
+};
 /* ============ Daily expenses (cash drawer) ============ */
 Object.assign(D,{
  expTitle:["المصروفات","Expenses"],expAdd:["تسجيل مصروف","Add expense"],expCat:["الفئة","Category"],expAmount:["المبلغ","Amount"],expNote:["البيان / ملاحظة","Description / note"],
@@ -2268,7 +2283,7 @@ function userDelete(id){
  if(!confirm(t("userDelConf")+"\n"+u.name))return;
  S.users.splice(S.users.indexOf(u),1);log("delete user",u.name+" ("+u.role+")");save();toast(t("userDeleted"));render();
 }
-const RTABS=[["dash","reports","rp_dash"],["sales","reports","rp_sales"],["visits","reports","rp_visits"],["pp","reports","rp_pp"],["top","reports","rp_top"],["items","reports","rp_items"],["qc","reports","rp_qc"],["hrinv","reports","rp_hrinv"],["cons","branches","rp_cons"],["branches","branches","rp_branches"],["history","history","rp_history"],["shifts","reportShift","rp_shifts"],["exp","reports","rp_exp"]];
+const RTABS=[["dash","reports","rp_dash"],["sales","reports","rp_sales"],["visits","reports","rp_visits"],["pp","reports","rp_pp"],["top","reports","rp_top"],["items","reports","rp_items"],["loy","reports","rp_loy"],["qc","reports","rp_qc"],["hrinv","reports","rp_hrinv"],["cons","branches","rp_cons"],["branches","branches","rp_branches"],["history","history","rp_history"],["shifts","reportShift","rp_shifts"],["exp","reports","rp_exp"]];
 function repPreset(p){
  const td=dayKey(Date.now());
  if(p==="today")R.from=R.to=td;

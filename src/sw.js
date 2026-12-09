@@ -1,6 +1,6 @@
 /* SYSTEM KIDS AREA — app-shell cache so the app opens even without internet.
    Only same-origin files are cached; Supabase requests (other origin) are never touched. */
-const VER="ka-v75";
+const VER="ka-v76";
 const CORE=["./","index.html","styles.css","preload.js","app.js"];                       // required: if one fails, install fails and the old good cache stays active
 const OPT=["manifest.webmanifest","icon-192.png","icon-512.png"];           // optional: a miss is ignored
 const fresh=f=>new Request(f,{cache:"reload"});                             // bypass the HTTP cache so a stale copy is never installed
