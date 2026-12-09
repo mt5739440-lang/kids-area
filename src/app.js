@@ -26,6 +26,7 @@ resetSync:["لا يمكن إعادة تعيين البيانات والمزام�
 stUse:["مساحة التخزين المحلي","Local storage used"],stWarn:["مساحة التخزين المحلي وصلت #% — نزّل نسخة احتياطية وبلّغ الدعم قبل أن تمتلئ","Local storage is #% full — download a backup and contact support before it fills"],
 stIdb:["تخزين متقدم (IndexedDB) ✓ — # KB","Advanced storage (IndexedDB) ✓ — # KB"],
 usrSrvNo:["تعديل المستخدمين لم يُرسل للسيرفر: أعد تسجيل دخول المدير","User changes not sent to server: sign in again as admin"],
+loyStOn:["الولاء مفعّل","Loyalty ON"],loyStOff:["الولاء متوقف","Loyalty OFF"],loyDoOn:["تفعيل نقاط الولاء","Turn loyalty ON"],loyDoOff:["إيقاف نقاط الولاء","Turn loyalty OFF"],loyNowOn:["تم تفعيل نقاط الولاء","Loyalty turned on"],loyNowOff:["تم إيقاف نقاط الولاء","Loyalty turned off"],loyOffNote:["متوقف: لا تُكتسب نقاط جديدة ولا يظهر الاستبدال عند الدفع، والأرصدة الحالية محفوظة.","Off: no new points and no redemption at payment; existing balances are kept."],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
@@ -3171,9 +3172,13 @@ function loyAdjust(gid){
 function loyCard(){
  if(!can("settings"))return "";window._ly=null;return loyCardHtml(loyCfg())}
 function loyCardHtml(c){
- return '<div class="card" id="loycard"><h3>🎁 '+t("loyTitle")+'</h3><div class="muted">'+t("loyHelp")+'</div><label class="opt"><input type="checkbox" id="ly_on" '+(c.on?"checked":"")+'><span>'+t("loyOn")+'</span></label><div class="fgrid"><label>'+t("loyPer")+'<input id="ly_per" type="number" min="1" step="1" value="'+c.per+'"></label><label>'+t("loyPtVal")+'<input id="ly_pv" type="number" min="0" step="0.05" value="'+c.ptVal+'"></label></div><h4>'+t("loyRewards")+"</h4>"+
+ return '<div class="card" id="loycard"><h3>🎁 '+t("loyTitle")+'</h3><div class="row" style="align-items:center"><span class="tag '+(c.on?"ok":"bad")+'" id="ly_st">'+(c.on?t("loyStOn"):t("loyStOff"))+'</span><button class="btn sm '+(c.on?"":"pri")+'" id="ly_tg" onclick="loyToggle()">'+(c.on?t("loyDoOff"):t("loyDoOn"))+'</button></div><div class="muted">'+(c.on?"":t("loyOffNote")+" ")+t("loyHelp")+'</div><label class="opt"><input type="checkbox" id="ly_on" '+(c.on?"checked":"")+'><span>'+t("loyOn")+'</span></label><div class="fgrid"><label>'+t("loyPer")+'<input id="ly_per" type="number" min="1" step="1" value="'+c.per+'"></label><label>'+t("loyPtVal")+'<input id="ly_pv" type="number" min="0" step="0.05" value="'+c.ptVal+'"></label></div><h4>'+t("loyRewards")+"</h4>"+
   c.rewards.map((r,i)=>'<div class="fgrid"><label>'+t("loyRName")+'<input id="ly_n'+i+'" value="'+esc(r.name)+'"></label><label>'+t("loyRPts")+'<input id="ly_p'+i+'" type="number" min="1" step="1" value="'+r.pts+'"></label><label>'+t("loyRVal")+'<input id="ly_v'+i+'" type="number" min="0" step="0.5" value="'+r.value+'"></label><button class="btn sm bad" onclick="loyDel('+i+')">'+t("delete")+"</button></div>").join("")+
   '<div class="row"><button class="btn sm" onclick="loyAddR()">'+t("loyAddR")+'</button><button class="btn pri" onclick="loySave()">'+t("save")+"</button></div></div>"}
+function loyToggle(){
+ if(!can("settings"))return;const c=loyCfg(),on=!c.on;
+ S.settings.loy=Object.assign({},S.settings.loy||{},{on:on,per:c.per,ptVal:c.ptVal,rewards:c.rewards});
+ log("loyalty settings",t("loyOn")+": "+(c.on?"on":"off")+" → "+(on?"on":"off"));window._ly=null;save();toast(on?t("loyNowOn"):t("loyNowOff"));render()}
 function loyRead(){
  const c=window._ly||JSON.parse(JSON.stringify(loyCfg()));c.on=$("#ly_on").checked;c.per=parseFloat(norm($("#ly_per").value));c.ptVal=parseFloat(norm($("#ly_pv").value));
  c.rewards.forEach((r,i)=>{r.name=$("#ly_n"+i).value.trim();r.pts=parseInt(norm($("#ly_p"+i).value),10);r.value=parseFloat(norm($("#ly_v"+i).value))});window._ly=c;return c}
