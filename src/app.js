@@ -24,6 +24,7 @@ coAlready:["هذه الزيارة سُجّل خروجها من جهاز آخر",
 apinTitle:["تأكيد المدير","Admin confirmation"],apinHint:["توجد تعديلات على المستخدمين لم تُرسل للسيرفر. اكتب الرقم السري للمدير لإرسالها.","User changes are waiting to be sent. Enter the admin PIN to send them."],pinLbl:["الرقم السري","PIN"],apinGo:["إرسال","Send"],
 resetSync:["لا يمكن إعادة تعيين البيانات والمزامنة شغّالة (ستحذف بيانات كل الفروع). افصل المزامنة أولًا.","Cannot reset data while sync is on (it would wipe every branch). Disconnect sync first."],moneyKeep:["السجلات المالية لا تُحذف من السيرفر؛ تم تجاهل الحذف.","Financial records are never deleted on the server; the deletion was ignored."],
 stUse:["مساحة التخزين المحلي","Local storage used"],stWarn:["مساحة التخزين المحلي وصلت #% — نزّل نسخة احتياطية وبلّغ الدعم قبل أن تمتلئ","Local storage is #% full — download a backup and contact support before it fills"],
+stIdb:["تخزين متقدم (IndexedDB) ✓ — # KB","Advanced storage (IndexedDB) ✓ — # KB"],
 usrSrvNo:["تعديل المستخدمين لم يُرسل للسيرفر: أعد تسجيل دخول المدير","User changes not sent to server: sign in again as admin"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
@@ -188,12 +189,30 @@ function demoBranch2(base){
  return s;
 }
 function freshDB(){const sp=splitState(seed());return {v:2,branches:[{id:"b1",name:"السموحة"},{id:"b2",name:"جليمنابوليس"}],shared:sp.sh,byBranch:{b1:sp.br,b2:demoBranch2(sp.br)}}}
+/* طبقة التخزين: IndexedDB للمفتاحين الكبيرين (ls_db2 و ls_backups) إن جهّزها preload.js، وإلا localStorage كما كان */
+const KV=(()=>{
+ const P=window.__KA_PRE,idb=!!(P&&P.ok&&window.__KA_DB),BIG={ls_db2:1,ls_backups:1},c=idb?Object.assign({},P.kv):{},pend={};let busy=false;
+ const lsSet=(k,v)=>{try{if(v!==null)localStorage.setItem(k,v)}catch(e){}};
+ function flush(){
+  if(busy)return;const ks=Object.keys(pend);if(!ks.length)return;busy=true;
+  const batch=ks.map(k=>[k,pend[k]]);ks.forEach(k=>{delete pend[k]});let tx;
+  const fail=()=>{batch.forEach(b=>lsSet(b[0],b[1]));busy=false;flush()};
+  try{tx=window.__KA_DB.transaction("kv","readwrite");batch.forEach(b=>{if(b[1]===null)tx.objectStore("kv").delete(b[0]);else tx.objectStore("kv").put(b[1],b[0])})}catch(e){fail();return}
+  tx.oncomplete=()=>{batch.forEach(b=>{try{localStorage.removeItem(b[0])}catch(e){}});busy=false;flush()};
+  tx.onerror=tx.onabort=fail;
+ }
+ return {idb:idb,
+  get(k){if(idb&&BIG[k])return k in c?c[k]:null;try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){if(idb&&BIG[k]){c[k]=v;pend[k]=v;flush();return}localStorage.setItem(k,v)},
+  del(k){if(idb&&BIG[k]){delete c[k];pend[k]=null;flush();return}localStorage.removeItem(k)},
+  size(){let n=0;Object.keys(c).forEach(k=>{n+=k.length+String(c[k]).length});return n}};
+})();
 function loadDB(){
- let raw=null;try{raw=localStorage.getItem(DBKEY)}catch(e){}
+ let raw=null;try{raw=KV.get(DBKEY)}catch(e){}
  if(raw){
   try{const d=JSON.parse(raw);if(d&&d.v===2&&d.branches&&d.shared&&d.byBranch)return d}catch(e){}
   window.__recovered="fresh";try{localStorage.setItem("ls_db2_corrupt",raw)}catch(e){}
-  try{const bk=JSON.parse(localStorage.getItem(BKKEY)||"[]");for(let i=bk.length-1;i>=0;i--){try{const d=JSON.parse(bk[i].data);if(d&&d.v===2&&d.branches&&d.shared&&d.byBranch){window.__recovered="backup";return d}}catch(e){}}}catch(e){}
+  try{const bk=JSON.parse(KV.get(BKKEY)||"[]");for(let i=bk.length-1;i>=0;i--){try{const d=JSON.parse(bk[i].data);if(d&&d.v===2&&d.branches&&d.shared&&d.byBranch){window.__recovered="backup";return d}}catch(e){}}}catch(e){}
  }
  try{const old=localStorage.getItem("ls_db");if(old){const o=JSON.parse(old);migrate(o);const sp=splitState(o);return {v:2,branches:[{id:"b1",name:"السموحة"},{id:"b2",name:"جليمنابوليس"}],shared:sp.sh,byBranch:{b1:sp.br,b2:blankBranchState(sp.br,true)}}}}catch(e){}
  return freshDB();
@@ -207,8 +226,8 @@ syncOut();
 function enterBranch(id){syncOut();CUR=id;S=compose(id);migrate(S);syncOut();try{sessionStorage.setItem("ls_branch",id)}catch(e){}}
 function save(){
  syncOut();let txt;try{txt=JSON.stringify(DB)}catch(e){toast("تعذّر الحفظ في المتصفح");return}
- try{localStorage.setItem(DBKEY,txt);return}catch(e){}
- try{const a=JSON.parse(localStorage.getItem(BKKEY)||"[]");while(a.length){a.shift();try{localStorage.setItem(BKKEY,JSON.stringify(a))}catch(e){}try{localStorage.setItem(DBKEY,txt);return}catch(e){}}}catch(e){}
+ try{KV.set(DBKEY,txt);return}catch(e){}
+ try{const a=JSON.parse(KV.get(BKKEY)||"[]");while(a.length){a.shift();try{KV.set(BKKEY,JSON.stringify(a))}catch(e){}try{KV.set(DBKEY,txt);return}catch(e){}}}catch(e){}
  toast("تعذّر الحفظ في المتصفح");
 }
 function log(action,details){S.audit.push({id:uid(),ts:Date.now(),user:me?me.name:"-",action:action,details:details||"",dev:devLabel()});if(S.audit.length>5000){let m=0;for(let i=1;i<S.audit.length;i++)if(S.audit[i].ts<S.audit[m].ts)m=i;S.audit.splice(m,1)}}
@@ -519,7 +538,7 @@ function guardianErase(gid){
  S.walletTx=(S.walletTx||[]).filter(x=>x.gid!==gid&&x.g!==gid);
  S.loyaltyTx=(S.loyaltyTx||[]).filter(x=>x.gid!==gid);
  S.couponUses=(S.couponUses||[]).filter(x=>x.gid!==gid);
- try{localStorage.removeItem(BKKEY)}catch(e){}
+ try{KV.del(BKKEY)}catch(e){}
  log("erase customer","#"+gid);save();closeModal();toast(t("eraseDone"));render();
 }
 function validAge(a){return Number.isInteger(a)&&a>=0&&a<=17}
@@ -2330,11 +2349,11 @@ function brCopyPrices(){
 /* ---- backups ---- */
 /* مساحة التخزين المحلي: نقدّر المستخدم بعدد الحروف مقابل حد محافظ 5 ملايين حرف */
 const LS_LIMIT=5000000;
-function lsUsage(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||"").length}}catch(e){}return {chars:n,pct:Math.min(100,Math.round(n*100/LS_LIMIT))}}
-function lsWarn(){if(!me||!can("reset"))return;const u=lsUsage();if(u.pct<60)return;const d=dayKey(Date.now());let last="";try{last=localStorage.getItem("ls_stwarn")||""}catch(e){}if(last===d)return;try{localStorage.setItem("ls_stwarn",d)}catch(e){}toast(t("stWarn").replace("#",u.pct))}
-function getBackups(){try{const a=JSON.parse(localStorage.getItem(BKKEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
+function lsUsage(){if(KV.idb)return {chars:KV.size(),pct:0,idb:true};let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||"").length}}catch(e){}return {chars:n,pct:Math.min(100,Math.round(n*100/LS_LIMIT))}}
+function lsWarn(){if(!me||!can("reset")||KV.idb)return;const u=lsUsage();if(u.pct<60)return;const d=dayKey(Date.now());let last="";try{last=localStorage.getItem("ls_stwarn")||""}catch(e){}if(last===d)return;try{localStorage.setItem("ls_stwarn",d)}catch(e){}toast(t("stWarn").replace("#",u.pct))}
+function getBackups(){try{const a=JSON.parse(KV.get(BKKEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
 function putBackups(a){
- while(true){try{localStorage.setItem(BKKEY,JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;a.shift()}}
+ while(true){try{KV.set(BKKEY,JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;a.shift()}}
 }
 function makeBackup(kind){
  syncOut();const a=getBackups();
@@ -2352,16 +2371,16 @@ function downloadBlob(fn,blob){
 }
 function bkDeleteAt(i){
  if(!can("settings"))return;const a=getBackups();if(!a[i]||!confirm(t("bkDelConf")))return;
- a.splice(i,1);try{localStorage.setItem(BKKEY,JSON.stringify(a))}catch(e){}log("backup deleted","1");save();toast(t("bkDeleted"));render();
+ a.splice(i,1);try{KV.set(BKKEY,JSON.stringify(a))}catch(e){}log("backup deleted","1");save();toast(t("bkDeleted"));render();
 }
 function bkDeleteOld(){
  if(!can("settings"))return;const a=getBackups();if(a.length<=2)return;
  if(!confirm(t("bkDelConf")+" ("+(a.length-2)+")"))return;
- const keep=a.slice(-2);try{localStorage.setItem(BKKEY,JSON.stringify(keep))}catch(e){}log("backup deleted",String(a.length-2));save();toast(t("bkDeleted"));render();
+ const keep=a.slice(-2);try{KV.set(BKKEY,JSON.stringify(keep))}catch(e){}log("backup deleted",String(a.length-2));save();toast(t("bkDeleted"));render();
 }
 function bkDeleteAll(){
  if(!can("settings")||!getBackups().length||!confirm(t("bkDelAllConf")))return;
- const n=getBackups().length;try{localStorage.removeItem(BKKEY)}catch(e){}log("backup deleted","all "+n);save();toast(t("bkDeleted"));render();
+ const n=getBackups().length;try{KV.del(BKKEY)}catch(e){}log("backup deleted","all "+n);save();toast(t("bkDeleted"));render();
 }
 function bkNow(){if(!can("settings"))return;const ok=makeBackup("manual");log("backup",ok?"manual":"failed");save();toast(t(ok?"bkDone":"bkFail"));render()}
 function bkDownload(){
@@ -2394,7 +2413,7 @@ function bkFile(inp){
 function bkRestoreAt(i){const a=getBackups();if(a[i])restoreDB(a[i].data,"auto "+fDate(a[i].at)+" "+fTime(a[i].at))}
 views.backupBody=function(){
  const a=getBackups(),kinds={auto:"bkAuto",manual:"bkManual",pre:"bkPre"};
- (window._hT||$("#view")).innerHTML='<div class="card"><h3>'+t("bkTitle")+'</h3><div class="muted">'+t("bkWarn")+'</div><div class="kpis">'+kpi(t("bkLast"),a.length?fDate(a[a.length-1].at)+" "+fTime(a[a.length-1].at):t("bkNone"))+kpi(t("bkCount"),a.length)+kpi(t("stUse"),lsUsage().pct+"%")+'</div><div class="row"><button class="btn pri" onclick="bkNow()">'+t("bkNow")+'</button><button class="btn" onclick="bkDownload()">'+t("bkDownload")+"</button>"+(can("reset")?'<label class="btn" style="cursor:pointer">'+t("bkRestoreFile")+'<input type="file" id="bkf" accept=".json,application/json" style="display:none" onchange="bkFile(this)"></label>':"")+(can("settings")&&a.length?'<button class="btn" onclick="bkDeleteOld()">'+t("bkDelOld")+'</button><button class="btn bad" onclick="bkDeleteAll()">'+t("bkDelAll")+"</button>":"")+'</div></div><div class="card"><h3>'+t("bkList")+'</h3><table><thead><tr><th>'+t("time")+"</th><th>"+t("bkKind")+"</th><th>"+t("user")+"</th><th>"+t("bkSize")+"</th><th></th></tr></thead><tbody>"+
+ (window._hT||$("#view")).innerHTML='<div class="card"><h3>'+t("bkTitle")+'</h3><div class="muted">'+t("bkWarn")+'</div><div class="kpis">'+kpi(t("bkLast"),a.length?fDate(a[a.length-1].at)+" "+fTime(a[a.length-1].at):t("bkNone"))+kpi(t("bkCount"),a.length)+kpi(t("stUse"),KV.idb?t("stIdb").replace("#",Math.round(KV.size()/1024)):lsUsage().pct+"%")+'</div><div class="row"><button class="btn pri" onclick="bkNow()">'+t("bkNow")+'</button><button class="btn" onclick="bkDownload()">'+t("bkDownload")+"</button>"+(can("reset")?'<label class="btn" style="cursor:pointer">'+t("bkRestoreFile")+'<input type="file" id="bkf" accept=".json,application/json" style="display:none" onchange="bkFile(this)"></label>':"")+(can("settings")&&a.length?'<button class="btn" onclick="bkDeleteOld()">'+t("bkDelOld")+'</button><button class="btn bad" onclick="bkDeleteAll()">'+t("bkDelAll")+"</button>":"")+'</div></div><div class="card"><h3>'+t("bkList")+'</h3><table><thead><tr><th>'+t("time")+"</th><th>"+t("bkKind")+"</th><th>"+t("user")+"</th><th>"+t("bkSize")+"</th><th></th></tr></thead><tbody>"+
   (a.length?a.map((x,i)=>"<tr><td>"+fDate(x.at)+" "+fTime(x.at)+"</td><td>"+t(kinds[x.kind]||"bkManual")+"</td><td>"+esc(x.by||"")+"</td><td>"+Math.round(x.data.length/1024)+" KB</td><td>"+(can("reset")?'<button class="btn sm" onclick="bkRestoreAt('+i+')">'+t("bkRestore")+"</button> ":"")+(can("settings")?'<button class="btn sm bad" onclick="bkDeleteAt('+i+')">'+t("bkDelOne")+"</button>":"")+"</td></tr>").reverse().join(""):'<tr><td colspan="5" class="muted">'+t("bkNone")+"</td></tr>")+"</tbody></table></div>";
 };
 setInterval(autoBackup,60000);
@@ -2621,7 +2640,7 @@ async function syPull(){
  }
  SY.lastPull=maxTs;
  if(changed){S=compose(CUR);migrate(S);if(me){const u=S.users.find(x=>x.id===me.id&&x.active);if(u)me=u}
-  try{localStorage.setItem(DBKEY,JSON.stringify(DB))}catch(e){}
+  try{KV.set(DBKEY,JSON.stringify(DB))}catch(e){}
   if(me&&$("#modal")&&$("#modal").hidden&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))render()}
  return changed;
 }

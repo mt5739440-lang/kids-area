@@ -8,15 +8,18 @@
 <meta name="copyright" content="© 2026 Mohamed Tarek (SYSTEM KIDS AREA). All rights reserved.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#5b4bdb">
+<meta name="theme-color" content="#3f33b0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a2470" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="app"></div>
-<div id="modal" class="ov" hidden></div>
+<div id="app"><div style="padding:40px 16px;text-align:center;font-family:Tahoma,Arial,sans-serif;color:#4b5470">جارٍ تحميل النظام… إن استمرت هذه الرسالة فأعد تحميل الصفحة أو تحقق من الاتصال بالإنترنت.<br>Loading… if this stays, reload the page or check your connection.</div></div>
+<noscript><div style="padding:24px 16px;text-align:center;font-family:Tahoma,Arial,sans-serif;font-weight:700;color:#c0262d">يلزم تفعيل JavaScript في المتصفح لتشغيل النظام.<br>Please enable JavaScript to use this app.</div></noscript>
+<div id="modal" class="ov" role="dialog" aria-modal="true" hidden></div>
 <div id="toast"></div>
-<script src="app.js"></script>
+<script src="preload.js"></script>
 <script>if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){});</script>
 </body>
 </html>
