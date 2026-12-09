@@ -10,7 +10,7 @@ E("S.guardians.push({id:'gG',name:'ولي تجربة',phone:'01099999999',notes:
 const mk=(id,c,r)=>E("S.visits.push({id:'"+id+"',rno:"+r+",childId:'"+c+"',guardianId:'gG',status:'in',planType:'fixed',minutes:60,price:70,checkIn:Date.now()-50*60000,prepaid:false,group:'grp1',lateFee:0,total:0,cashier:me.id,planName:{ar:'ساعة',en:'1h'}})");
 mk("vA","cA",9001);mk("vB","cB",9002);
 E("go('present')");
-const btns=[...w.document.querySelectorAll('#rows button')].filter(b=>/together|معًا/.test(b.textContent));
+const btns=[...w.document.querySelectorAll('#rows button')].filter(b=>/together|معًا/.test(b.title));
 ok(btns.length===2,"group button shown on both rows: "+btns.length);
 w.checkoutGroupModal('gG');
 ok(!!$("#gtot")&&$("#gbp0")&&$("#gbp1"),"group modal shows both children with price fields");
