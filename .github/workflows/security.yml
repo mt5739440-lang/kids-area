@@ -1,27 +1,45 @@
+# فحص تلقائي مع كل رفع: الاختبارات + فحص التبعيات + CodeQL (مجاني للمستودعات العامة)
 name: security-checks
 on:
   push:
   pull_request:
   schedule:
-    - cron: "0 5 * * 1"
+    - cron: "0 5 * * 1"      # كل اثنين أسبوعيًا
 permissions:
-  contents: read
-  security-events: write
+  contents: read             # أقل صلاحية افتراضية؛ مهمة codeql تضيف ما تحتاجه بنفسها
 jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22   # أحدث 22.x (jsdom@31 يتطلب 22.22.2 فأعلى)
+          cache: npm
       - run: npm ci
-      - run: node tests/run-all.js
+      - run: npm run lint     # أخطاء برمجية حقيقية (مفاتيح مكررة، كود لا يُنفَّذ...)
+      - run: npm test
       - run: npm audit --audit-level=high
-  codeql:
+  browser:
+    # تشغيل التطبيق (ملفات src/js المقسّمة) في Chromium حقيقي: يكشف أخطاء ترتيب التحميل التي لا يراها jsdom
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+  codeql:
+    runs-on: ubuntu-latest
+    # المستودع عام فالفشل يظهر علامة حمراء ولا يُخفى. لو صار المستودع خاصًا بلا GitHub Advanced Security أعد: continue-on-error: true
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
         with: { languages: javascript }
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
