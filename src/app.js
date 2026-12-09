@@ -242,8 +242,10 @@ const G=id=>S.guardians.find(g=>g.id===id)||{name:t("erasedName"),phone:""};
 const C=id=>S.children.find(c=>c.id===id)||{name:t("erasedName")};
 const pn=v=>v.planName[lang]||v.planName.ar;
 function toast(m){const e=$("#toast");e.innerHTML="<span></span><button type=\"button\" class=\"xbtn\" aria-label=\"close\" onclick=\"this.parentNode.style.display='none'\">✕</button>";e.firstChild.textContent=m;e.style.display="flex";clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display="none",Math.max(1,toastSec())*1000)}
-function modal(h){const m=$("#modal");m.innerHTML='<div class="dlg">'+h+"</div>";m.hidden=false}
-function closeModal(){const m=$("#modal");m.hidden=true;m.innerHTML=""}
+let _modalOpener=null;
+function modal(h){const m=$("#modal");if(m.hidden){const ae=document.activeElement;_modalOpener=ae&&ae!==document.body&&!m.contains(ae)?ae:null}m.innerHTML='<div class="dlg" tabindex="-1">'+h+"</div>";m.hidden=false;
+ try{const d=m.firstChild,f=d.querySelector("input:not([type=hidden]),select,textarea"),coarse=window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;(f&&!coarse?f:d).focus()}catch(e){}}
+function closeModal(){const m=$("#modal");m.hidden=true;m.innerHTML="";const o=_modalOpener;_modalOpener=null;try{if(o&&o.isConnected)o.focus()}catch(e){}}
 
 /* ============ time & price calculation ============ */
 /* إيقاف الوقت: وقت اللعب = (وقت الإيقاف أو الآن) − الدخول − مجموع فترات الإيقاف السابقة */
@@ -3203,6 +3205,30 @@ function permReset(){if(!can("reset")||!confirm(t("permDefConf")))return;permWri
  },true);
  document.addEventListener("focusout",e=>{if(typed(e.target))fire(e.target)},true);
  document.addEventListener("keydown",e=>{if(e.key==="Enter"&&typed(e.target)){fire(e.target);e.target.blur()}},true);
+})();
+
+/* ============ Keyboard access (ka-v75) ============ */
+(function(){
+ const NATIVE=/^(BUTTON|A|INPUT|SELECT|TEXTAREA|LABEL|SUMMARY|OPTION)$/;
+ function enh(root){try{root.querySelectorAll("[onclick]").forEach(el=>{if(NATIVE.test(el.tagName)||el.hasAttribute("tabindex"))return;el.setAttribute("tabindex","0");if(!el.hasAttribute("role"))el.setAttribute("role","button")})}catch(e){}}
+ let tm=0;const sched=()=>{if(tm)return;tm=setTimeout(()=>{tm=0;enh(document)},60)};
+ try{if(window.MutationObserver){const mo=new MutationObserver(sched);mo.observe(document.body,{childList:true,subtree:true})}}catch(e){}
+ enh(document);
+ const FOC='button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex="0"]';
+ document.addEventListener("keydown",e=>{
+  const m=document.getElementById("modal"),open=m&&!m.hidden;
+  if(e.key==="Escape"&&open){e.preventDefault();
+   const bs=[].slice.call(m.querySelectorAll("button[onclick]")),c=bs.filter(b=>/apCancel|closeModal|[cC]ancel/.test(b.getAttribute("onclick")||"")).pop();
+   if(c)c.click();else closeModal();return}
+  if(e.key==="Tab"&&open){const fs=[].slice.call(m.querySelectorAll(FOC)).filter(x=>x.offsetParent!==null||x===document.activeElement);
+   if(!fs.length){e.preventDefault();return}
+   const f=fs[0],l=fs[fs.length-1],ae=document.activeElement;
+   if(!m.contains(ae)){e.preventDefault();f.focus()}
+   else if(e.shiftKey&&(ae===f||ae===m.firstChild)){e.preventDefault();l.focus()}
+   else if(!e.shiftKey&&ae===l){e.preventDefault();f.focus()}
+   return}
+  if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.getAttribute&&e.target.hasAttribute("onclick")&&!NATIVE.test(e.target.tagName)){e.preventDefault();e.target.click()}
+ });
 })();
 
 /* ============ PIN hashing (salted, iterated SHA-256) ============ */
