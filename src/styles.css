@@ -151,4 +151,7 @@ button,.btn,.pbtn,nav button{touch-action:manipulation;-webkit-tap-highlight-col
 /* الحاضرون: كل طفل في سطر واحد */
 table.one td,table.one th{white-space:nowrap}
 table.one td .muted{display:inline;margin-inline-start:8px}
-table.one td .btn.sm{margin:0 2px}
+table.one td .btn.sm{margin:0}
+table.one td,table.one th{padding-inline:4px}
+table.one .acts{display:flex;gap:4px;align-items:center;flex-wrap:nowrap}
+table.one td:last-child{width:1%}
