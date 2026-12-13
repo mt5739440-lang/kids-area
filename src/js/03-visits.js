@@ -30,6 +30,7 @@ window._md=0;["mousedown","touchstart"].forEach(e=>document.addEventListener(e,(
 setInterval(()=>{if(me&&view==="present"&&!window._md)presentRows()},1000);
 
 /* ============ new check-in ============ */
+function defPlanId(){const st=S.settings,p=st&&st.defPlan&&st.plans.find(x=>x.id===st.defPlan&&x.type==="fixed");return p?p.id:null}
 let E={g:null,kids:[],plan:null,print:true,note:"",pay:"exit"};
 function resetE(){E={g:null,kids:[],plan:null,print:true,note:"",pay:"exit"}}
 views.entry=function(){entryRender()};
@@ -46,6 +47,7 @@ function entryRender(){
  }
  left+="</div>";
  const pl=S.settings.plans.filter(x=>x.type!=="open");
+ if(!S.settings.plans.some(x=>x.id===E.plan))E.plan=defPlanId();
  let sum=0;const n=E.kids.length;const p=pl.find(x=>x.id===E.plan);if(p&&p.type==="fixed"&&E.pay!=="pkg")sum=p.price*n;if(p&&p.type==="open"&&E.pay==="now")E.pay="exit";if(E.pay==="pkg"&&(!g||!pkgAvail(g.id)))E.pay="exit";
  let right='<div class="card"><h3>2. '+t("choosePlan")+"</h3>"+pl.map(x=>'<label class="opt '+(E.plan===x.id?"on":"")+'"><input type="radio" name="pl" '+(E.plan===x.id?"checked":"")+' onchange="E.plan=\''+x.id+'\';entryRender()"><span><b>'+esc(x.name[lang])+"</b> • "+(x.type==="fixed"?fMin(x.minutes)+" • "+money(x.price):money(x.rate)+" "+t("perHalf"))+"</span></label>").join("")+
   '<h4>'+t("payWhen")+'</h4><label class="opt '+(E.pay==="now"?"on":"")+(p&&p.type==="open"?" dis":"")+'"><input type="radio" name="pw" '+(E.pay==="now"?"checked":"")+(p&&p.type==="open"?" disabled":"")+' onchange="E.pay=\'now\';entryRender()"><span>'+t("payNow")+'</span></label><label class="opt '+(E.pay==="exit"?"on":"")+'"><input type="radio" name="pw" '+(E.pay==="exit"?"checked":"")+' onchange="E.pay=\'exit\';entryRender()"><span>'+t("payLater")+'</span></label>'+(g&&pkgAvail(g.id)>0?'<label class="opt '+(E.pay==="pkg"?"on":"")+'"><input type="radio" name="pw" '+(E.pay==="pkg"?"checked":"")+' onchange="E.pay=\'pkg\';entryRender()"><span>'+t("payPkg")+" ("+fMin(pkgAvail(g.id))+")</span></label>":"")+
@@ -407,7 +409,7 @@ function userModal(id){
  const u=id?S.users.find(x=>x.id===id):null;
  if(u&&u.role==="admin"&&me.role!=="admin"){toast("—");return}
  const roles=Object.keys(ROLES).filter(r=>r!=="admin"||me.role==="admin");
- modal("<h3>"+(u?t("edit"):t("addUser"))+'</h3><label>'+t("name")+'<input id="un" value="'+esc(u?u.name:"")+'"></label><label>'+t("pin4")+'<input id="up" inputmode="numeric" maxlength="4" value="" placeholder="'+(u?"••••":"")+'" autocomplete="off"></label><label>'+t("role")+'<select id="ur">'+roles.map(r=>'<option value="'+r+'" '+(u&&u.role===r?"selected":"")+">"+t(ROLES[r])+"</option>").join("")+'</select></label><label>'+t("userBranch")+'<select id="ub"><option value="all" '+(u&&u.branch==="all"?"selected":"")+">"+t("allBranches")+"</option>"+DB.branches.map(b=>'<option value="'+b.id+'" '+((u?u.branch===b.id:b.id===CUR)?"selected":"")+">"+esc(b.name)+"</option>").join("")+'</select></label><label class="opt"><input type="checkbox" id="ua" '+(!u||u.active?"checked":"")+(u&&u.id===me.id?" disabled":"")+"><span>"+t("active")+'</span></label><div class="row"><button class="btn pri" onclick="saveUser(\''+(id||"")+'\')">'+t("save")+'</button><button class="btn" onclick="closeModal()">'+t("cancel")+"</button></div>");
+ modal("<h3>"+(u?t("edit"):t("addUser"))+'</h3><label>'+t("name")+'<input id="un" value="'+esc(u?u.name:"")+'"></label><label>'+t("pin4")+'<input id="up" inputmode="numeric" maxlength="4" value="" placeholder="'+(u?"••••":"")+'" autocomplete="off"></label><label>'+t("role")+'<select id="ur">'+roles.map(r=>'<option value="'+r+'" '+(u&&u.role===r?"selected":"")+">"+t(ROLES[r])+"</option>").join("")+'</select></label><label>'+t("userBranch")+'<select id="ub"><option value="all" '+(u&&u.branch==="all"?"selected":"")+">"+t("allBranches")+"</option>"+DB.branches.map(b=>'<option value="'+b.id+'" '+((u?u.branch===b.id:b.id===CUR)?"selected":"")+">"+esc(b.name)+"</option>").join("")+'</select></label><label class="opt"><input type="checkbox" id="ua" '+(!u||u.active?"checked":"")+(u&&u.id===me.id?" disabled":"")+"><span>"+t("active")+'</span></label>'+userPermBlock(u)+'<div class="row"><button class="btn pri" onclick="saveUser(\''+(id||"")+'\')">'+t("save")+'</button><button class="btn" onclick="closeModal()">'+t("cancel")+"</button></div>");
 }
 function saveUser(id){
  const name=$("#un").value.trim(),pin=norm($("#up").value);
@@ -416,10 +418,11 @@ function saveUser(id){
  if(!keepPin&&S.users.some(x=>x.id!==id&&pinOk(x,pin))){toast(t("dupPin"));return}
  const role=$("#ur").value,act=$("#ua").checked,br=$("#ub").value;
  if((role==="cashier"||role==="supervisor")&&br==="all"){toast(t("needBranch"));return}
- let chg="";
- if(id){const u=S.users.find(x=>x.id===id),o={r:u.role,b:u.branch,a:u.active};u.name=name;if(!keepPin)pinSet(u,pin);u.role=role;u.branch=br;if(u.id!==me.id)u.active=act;
-  chg=(o.r!==u.role?" role "+o.r+"→"+u.role:"")+(o.b!==u.branch?" branch "+o.b+"→"+u.branch:"")+(o.a!==u.active?(u.active?" activated":" deactivated"):"")+(keepPin?"":" PIN changed")}
- else{const nu={id:uid(),name:name,role:role,active:act,branch:br};pinSet(nu,pin);S.users.push(nu)}
+ let chg="";const upm=userPermRead(role);
+ if(id){const u=S.users.find(x=>x.id===id),o={r:u.role,b:u.branch,a:u.active,p:JSON.stringify(u.perms||{})};u.name=name;if(!keepPin)pinSet(u,pin);u.role=role;u.branch=br;if(u.id!==me.id)u.active=act;
+  if(upm!==undefined){if(upm)u.perms=upm;else delete u.perms}
+  chg=(o.p!==JSON.stringify(u.perms||{})?" perms "+o.p+"→"+JSON.stringify(u.perms||{}):"")+(o.r!==u.role?" role "+o.r+"→"+u.role:"")+(o.b!==u.branch?" branch "+o.b+"→"+u.branch:"")+(o.a!==u.active?(u.active?" activated":" deactivated"):"")+(keepPin?"":" PIN changed")}
+ else{const nu={id:uid(),name:name,role:role,active:act,branch:br};if(upm)nu.perms=upm;pinSet(nu,pin);S.users.push(nu)}
  log(id?"edit user":"new user",name+" ("+role+")"+chg);save();closeModal();render();
 }
 
@@ -435,6 +438,7 @@ views.settingsBody=function(){
  const s=S.settings;
  (window._hT||$("#view")).innerHTML="<h2>"+t("settings")+'</h2><div class="grid2"><div class="card"><label>'+t("venue")+'<input id="sv" value="'+esc(s.venue)+'"></label><label>'+t("branch")+'<input id="sb" value="'+esc(s.branch)+'"></label><label>'+t("graceMin")+'<input id="sg" type="number" min="0" value="'+s.graceMin+'"></label><label>'+t("alertMin")+'<input id="sa" type="number" min="1" value="'+s.alertMin+'"></label><label>'+t("lateFeePer15")+'<input id="sl" type="number" min="0" step="0.5" value="'+s.lateFeePer15+'"></label></div><div class="card"><h3>'+t("plansTitle")+"</h3>"+
  s.plans.map(p=>p.type==="fixed"?'<div class="grid2"><label>'+esc(p.name[lang])+" – "+t("minutes")+'<input type="number" min="5" id="pm_'+p.id+'" value="'+p.minutes+'"></label><label>'+t("price")+'<input type="number" min="0" step="0.5" id="pp_'+p.id+'" value="'+p.price+'"></label></div>':'<label>'+t("openRate")+'<input type="number" min="0" step="0.5" id="pr_'+p.id+'" value="'+p.rate+'"></label>').join("")+
+ '<label>'+t("defPlan")+'<select id="sdp"><option value="">'+t("defPlanNone")+"</option>"+s.plans.filter(p=>p.type==="fixed").map(p=>'<option value="'+p.id+'" '+(s.defPlan===p.id?"selected":"")+">"+esc(p.name[lang])+"</option>").join("")+'</select></label><div class="muted">'+t("defPlanNote")+'</div>'+
  '</div></div>'+productsCard()+packagesCard()+couponsCard()+partyCard()+hrCard()+p6Card()+'<div class="row"><button class="btn pri" onclick="saveSettings()">'+t("save")+"</button>"+(can("reset")?'<button class="btn bad" onclick="resetDemo()">'+t("resetDemo")+"</button>":"")+'</div><p class="muted">'+t("dataNote")+"</p>";
 };
 /* ---- audit: what exactly changed (old → new) ---- */
@@ -449,10 +453,11 @@ function saveSettings(){
   if(p.type==="fixed"){const m=n("#pm_"+p.id),pr=n("#pp_"+p.id);if(!(m>0)||!(pr>=0)){toast(t("badAge"));return}np.push([p,{minutes:m,price:pr}])}
   else{const r=n("#pr_"+p.id);if(!(r>=0)){toast(t("badAge"));return}np.push([p,{rate:r}])}
  }
- const snapS=()=>{const o={venue:s.venue,branch:s.branch,graceMin:s.graceMin,alertMin:s.alertMin,lateFeePer15:s.lateFeePer15};s.plans.forEach(p=>{o["m_"+p.id]=p.minutes;o["p_"+p.id]=p.price;o["r_"+p.id]=p.rate});return o},bfS=snapS(),LS={venue:lang==="ar"?"اسم المكان":"Venue name",branch:lang==="ar"?"اسم الفرع":"Branch name",graceMin:lang==="ar"?"مهلة السماح (دقيقة)":"Grace (min)",alertMin:lang==="ar"?"التنبيه قبل النهاية (دقيقة)":"Alert before end (min)",lateFeePer15:t("lateFeePer15")};
+ const snapS=()=>{const o={venue:s.venue,branch:s.branch,graceMin:s.graceMin,alertMin:s.alertMin,lateFeePer15:s.lateFeePer15,defPlan:s.defPlan||""};s.plans.forEach(p=>{o["m_"+p.id]=p.minutes;o["p_"+p.id]=p.price;o["r_"+p.id]=p.rate});return o},bfS=snapS(),LS={venue:lang==="ar"?"اسم المكان":"Venue name",branch:lang==="ar"?"اسم الفرع":"Branch name",graceMin:lang==="ar"?"مهلة السماح (دقيقة)":"Grace (min)",alertMin:lang==="ar"?"التنبيه قبل النهاية (دقيقة)":"Alert before end (min)",lateFeePer15:t("lateFeePer15")};
+ LS.defPlan=t("defPlan");
  s.plans.forEach(p=>{const nm=(p.name&&(p.name[lang]||p.name.ar))||p.id;LS["m_"+p.id]=nm+" ("+t("minutes")+")";LS["p_"+p.id]=nm+" ("+t("price")+")";LS["r_"+p.id]=nm+" ("+t("rate")+")"});
  s.venue=$("#sv").value.trim()||s.venue;s.branch=$("#sb").value.trim()||s.branch;s.graceMin=g;s.alertMin=a;s.lateFeePer15=l;
- np.forEach(x=>Object.assign(x[0],x[1]));
+ np.forEach(x=>Object.assign(x[0],x[1]));s.defPlan=$("#sdp")?$("#sdp").value:s.defPlan;if(!s.defPlan)delete s.defPlan;
  log("settings",chgTxt(bfS,snapS(),LS)||"no change");save();toast(t("saved"));render();
 }
 function resetDemo(){if(SY.on){toast(t("resetSync"));return}if(!confirm(t("resetSure")))return;DB=freshDB();CUR="b1";S=compose(CUR);migrate(S);syncOut();me=null;try{sessionStorage.removeItem("ls_branch")}catch(e){}try{sessionStorage.removeItem("ls_user")}catch(e){}save();render()}

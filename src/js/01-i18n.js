@@ -27,6 +27,7 @@ stUse:["مساحة التخزين المحلي","Local storage used"],stWarn:["�
 stIdb:["تخزين متقدم (IndexedDB) ✓ — # KB","Advanced storage (IndexedDB) ✓ — # KB"],
 usrSrvNo:["تعديل المستخدمين لم يُرسل للسيرفر: أعد تسجيل دخول المدير","User changes not sent to server: sign in again as admin"],
 loyStOn:["الولاء مفعّل","Loyalty ON"],loyStOff:["الولاء متوقف","Loyalty OFF"],loyDoOn:["تفعيل نقاط الولاء","Turn loyalty ON"],loyDoOff:["إيقاف نقاط الولاء","Turn loyalty OFF"],loyNowOn:["تم تفعيل نقاط الولاء","Loyalty turned on"],loyNowOff:["تم إيقاف نقاط الولاء","Loyalty turned off"],loyOffNote:["متوقف: لا تُكتسب نقاط جديدة ولا يظهر الاستبدال عند الدفع، والأرصدة الحالية محفوظة.","Off: no new points and no redemption at payment; existing balances are kept."],
+defPlan:["الباقة الافتراضية عند تسجيل الدخول","Default plan at entry"],defPlanNone:["بدون (يختارها الكاشير)","None (cashier chooses)"],defPlanNote:["تظهر مختارة مسبقًا في شاشة تسجيل الدخول، ويقدر الكاشير يغيّرها. خاصة بهذا الفرع.","Pre-selected on the entry screen; the cashier can change it. Per branch."],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],
