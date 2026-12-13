@@ -166,6 +166,7 @@ function bindBranch(){if(!me)return;let b=me.branch==="all"?CUR:me.branch;if(!DB
 bindBranch();
 const can=p=>{if(!me)return false;const base=PERMS[me.role];if(!base)return false;
  if(me.role==="admin"||p==="reset")return base.includes(p);
+ try{const up=(S.users.find(u=>u.id===me.id)||me).perms;if(up&&typeof up[p]==="boolean")return up[p]}catch(e){}
  try{const o=S.settings&&S.settings.perms&&S.settings.perms[me.role];if(o&&typeof o[p]==="boolean")return o[p]}catch(e){}
  return base.includes(p)};
 const G=id=>S.guardians.find(g=>g.id===id)||{name:t("erasedName"),phone:""};

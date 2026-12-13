@@ -80,6 +80,20 @@ function permSave(){
 function permReset(){if(!can("reset")||!confirm(t("permDefConf")))return;permWrite(null);log("permissions","reset to default");save();toast(t("saved"));render()}
 {const _pm=views.usersBody;views.usersBody=function(){_pm();(window._hT||$("#view")).insertAdjacentHTML("beforeend",permCard())}}
 
+/* صلاحيات خاصة بمستخدم واحد: تتغلّب على صلاحيات الدور (للمدير فقط، ولا تشمل "reset") */
+function userPermBlock(u){
+ if(!can("reset"))return "";
+ const role=u?u.role:"cashier";
+ return '<details class="card" id="upbox" style="margin:8px 0"><summary><b>'+t("uPermTitle")+(u&&u.perms&&Object.keys(u.perms).length?" ("+Object.keys(u.perms).length+")":"")+'</b></summary><div class="muted">'+t("uPermNote")+'</div><div style="max-height:260px;overflow:auto"><table><tbody>'+
+  PERM_LIST.map(x=>{const v=u&&u.perms&&typeof u.perms[x[0]]==="boolean"?(u.perms[x[0]]?"1":"0"):"";
+   return "<tr><td>"+t(x[1])+'</td><td><select class="upm" data-p="'+x[0]+'"><option value="" '+(v===""?"selected":"")+">"+t("uPermDef")+'</option><option value="1" '+(v==="1"?"selected":"")+">"+t("uPermYes")+'</option><option value="0" '+(v==="0"?"selected":"")+">"+t("uPermNo")+"</option></select></td></tr>"}).join("")+"</tbody></table></div></details>"}
+function userPermRead(role){
+ if(!can("reset")||!document.querySelector(".upm"))return undefined;
+ if(role==="admin")return null;
+ const o={};document.querySelectorAll(".upm").forEach(e=>{if(e.value==="1")o[e.dataset.p]=true;else if(e.value==="0")o[e.dataset.p]=false});
+ return Object.keys(o).length?o:null}
+Object.assign(D,{uPermTitle:["صلاحيات خاصة بهذا المستخدم","Custom permissions for this user"],uPermNote:["تتغلّب على صلاحيات الدور. \"حسب الدور\" = بدون تغيير.","Overrides the role's permissions. \"Role default\" = no change."],uPermDef:["حسب الدور","Role default"],uPermYes:["مسموح","Allowed"],uPermNo:["ممنوع","Denied"]});
+
 /* ============ Date/time inputs: don't re-render while the user is still typing ============ */
 (function(){
  const typed=x=>x&&x.tagName==="INPUT"&&(x.type==="date"||x.type==="time");
