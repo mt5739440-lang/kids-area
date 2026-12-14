@@ -1,45 +1,85 @@
-# فحص تلقائي مع كل رفع: الاختبارات + فحص التبعيات + CodeQL (مجاني للمستودعات العامة)
+# فحص تلقائي مع كل رفع: lint + اختبارات + متصفح حقيقي + فحص التبعيات + CodeQL (مجاني للمستودعات العامة)
 name: security-checks
 on:
   push:
+    branches: [main]          # الفروع الأخرى تُفحص عبر pull_request فقط (لا تشغيل مزدوج)
   pull_request:
   schedule:
     - cron: "0 5 * * 1"      # كل اثنين أسبوعيًا
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # يلغي القديم في الـ PR فقط، ولا يلغي تشغيل main
 permissions:
   contents: read             # أقل صلاحية افتراضية؛ مهمة codeql تضيف ما تحتاجه بنفسها
 jobs:
-  tests:
+  lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint     # أخطاء برمجية حقيقية (مفاتيح مكررة، كود لا يُنفَّذ...)
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with:
           node-version: 22   # أحدث 22.x (jsdom@31 يتطلب 22.22.2 فأعلى)
           cache: npm
       - run: npm ci
-      - run: npm run lint     # أخطاء برمجية حقيقية (مفاتيح مكررة، كود لا يُنفَّذ...)
       - run: npm test
+  audit:
+    # مستقل كي لا يعطّل رؤية lint/test. الإنتاج يوقف الفحص؛ أدوات التطوير تحذير فقط.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm audit --audit-level=high
+        continue-on-error: true
   browser:
     # تشغيل التطبيق (ملفات src/js المقسّمة) في Chromium حقيقي: يكشف أخطاء ترتيب التحميل التي لا يراها jsdom
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+        with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
   codeql:
+    # طلبات الـ fork تأخذ صلاحيات قراءة فقط فيفشل الرفع، فنتخطاها بدل علامة حمراء بلا معنى
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # المستودع عام فالفشل يظهر علامة حمراء ولا يُخفى. لو صار المستودع خاصًا بلا GitHub Advanced Security أعد: continue-on-error: true
     permissions:
       contents: read
+      actions: read
       security-events: write
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: github/codeql-action/init@v4
         with: { languages: javascript }
       - uses: github/codeql-action/analyze@v4
