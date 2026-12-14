@@ -16,7 +16,7 @@ self.addEventListener("fetch",e=>{
  const key=u.origin+u.pathname;                                             // store without the query string, same as the lookup (ignoreSearch)
  e.respondWith(caches.open(VER).then(async c=>{
   const hit=await c.match(r,{ignoreSearch:true});
-  const net=fetch(r).then(async res=>{if(res&&res.status===200)await c.put(key,res.clone()).catch(()=>0);return res}).catch(()=>null);
+  const net=fetch(r).then(async res=>{if(res&&res.status===200&&!res.redirected)await c.put(key,res.clone()).catch(()=>0);return res}).catch(()=>null);
   if(hit){e.waitUntil(net);return hit}                         // cached copy now; the refresh keeps the worker alive until it finishes
   const res=await net;if(res)return res;
   return (r.mode==="navigate"&&await c.match("index.html"))||Response.error();
