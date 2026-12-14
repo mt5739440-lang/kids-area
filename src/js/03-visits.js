@@ -1,7 +1,7 @@
 "use strict";
 /* ============ present now ============ */
 views.present=function(){
- $("#view").innerHTML='<div class="bar"><h2>'+t("present")+' <span id="cnt" class="badge"></span></h2>'+(can("entry")?'<button class="btn pri" onclick="go(\'entry\')">+ '+t("newEntry")+'</button>':"")+'<input id="flt" style="max-width:340px" placeholder="'+t("searchHere")+'" oninput="presentRows()"></div><div id="alerts"></div><div class="card" style="overflow-x:auto"><table class="one"><thead><tr><th>#</th><th>'+t("child")+"</th><th>"+t("guardian")+"</th><th>"+t("phone")+"</th><th>"+t("plan")+"</th><th>"+t("checkIn")+"</th><th>"+t("timeLeft")+'</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>';
+ $("#view").innerHTML='<div class="bar"><h2>'+t("present")+' <span id="cnt" class="badge"></span></h2>'+(can("entry")?'<button class="btn pri" onclick="go(\'entry\')">+ '+t("newEntry")+'</button>':"")+nfBtn()+'<input id="flt" style="max-width:340px" placeholder="'+t("searchHere")+'" oninput="presentRows()"></div><div id="alerts"></div><div class="card" style="overflow-x:auto"><table class="one"><thead><tr><th>#</th><th>'+t("child")+"</th><th>"+t("guardian")+"</th><th>"+t("phone")+"</th><th>"+t("plan")+"</th><th>"+t("checkIn")+"</th><th>"+t("timeLeft")+'</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>';
  presentRows();
 };
 const regByName=v=>{const u=S.users.find(x=>x.id===v.cashier);return u?u.name:""};

@@ -28,6 +28,41 @@ function alertApply(){
 }
 try{new MutationObserver(alertApply).observe(document.body,{childList:true,subtree:true})}catch(e){}
 setInterval(alertApply,250);
+/* ============ إشعارات سطح المكتب (ka-v82) ============
+   إشعار نظام (مثل إشعارات ويندوز) باسم الطفل عند اقتراب نهاية وقته وعند انتهائه.
+   لكل جهاز: يُفعَّل بزر في شاشة "الأطفال الموجودين"، ويحتاج إذن المتصفح، والتطبيق مفتوح (حتى لو مصغَّر). */
+const NF={key:"ls_notify",sent:{}};
+function nfSupported(){return typeof Notification!=="undefined"}
+function nfOn(){try{return nfSupported()&&Notification.permission==="granted"&&KV.get(NF.key)==="1"}catch(e){return false}}
+function nfState(){if(!nfSupported())return "na";if(Notification.permission==="denied")return "denied";return nfOn()?"on":"off"}
+function nfShow(title,body,tag){
+ const o={body:body,tag:tag,icon:"icon-192.png",badge:"icon-192.png",lang:lang,dir:lang==="ar"?"rtl":"ltr",requireInteraction:false};
+ try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(r=>{if(r&&r.showNotification)r.showNotification(title,o);else new Notification(title,o)}).catch(()=>{try{new Notification(title,o)}catch(e){}});return}}catch(e){}
+ try{new Notification(title,o)}catch(e){}
+}
+function nfToggle(){
+ if(!nfSupported()){toast(t("nfNA"));return}
+ if(nfOn()){KV.set(NF.key,"0");toast(t("nfOffDone"));render();return}
+ const done=p=>{if(p==="granted"){KV.set(NF.key,"1");nfShow(t("nfTestT"),t("nfTestB"),"nf-test");toast(t("nfOnDone"))}else toast(t("nfDenied"));render()};
+ try{const r=Notification.requestPermission(done);if(r&&r.then)r.then(done)}catch(e){toast(t("nfNA"))}
+}
+function nfBtn(){const st=nfState();if(st==="na")return "";
+ return '<button class="btn sm '+(st==="on"?"ok":"")+'" id="nfbtn" onclick="nfToggle()" title="'+esc(t("nfHelp"))+'">🔔 '+t(st==="on"?"nfOn":st==="denied"?"nfBlocked":"nfEnable")+"</button>"}
+function nfCheck(){
+ if(!me||!nfOn()||!S||!S.visits)return;
+ const now=Date.now(),live={};
+ S.visits.forEach(v=>{
+  if(v.status!=="in"||v.planType==="open"||v.pausedAt)return;
+  const st=info(v,now).state;if(st!=="soon"&&st!=="over")return;
+  const id=v.id+":"+st;live[id]=1;if(NF.sent[id])return;NF.sent[id]=now;
+  const nm=C(v.childId).name,i=info(v,now);
+  if(st==="over")nfShow("⏰ "+nm,t("nfOver"),id);
+  else nfShow("⏳ "+nm,t("nfSoon").replace("{m}",String(Math.max(1,Math.ceil(i.left/60)))),id);
+ });
+ Object.keys(NF.sent).forEach(k=>{if(!live[k]&&now-NF.sent[k]>60000)delete NF.sent[k]});
+}
+setInterval(nfCheck,5000);
+Object.assign(D,{nfEnable:["تفعيل إشعارات الجهاز","Enable device notifications"],nfOn:["الإشعارات مفعّلة","Notifications on"],nfBlocked:["الإشعارات محظورة","Notifications blocked"],nfHelp:["إشعار على الجهاز باسم الطفل عند قرب انتهاء وقته وعند انتهائه","Device notification with the child's name when time is almost up and when it ends"],nfNA:["هذا المتصفح لا يدعم الإشعارات","This browser does not support notifications"],nfOnDone:["تم تفعيل إشعارات هذا الجهاز","Notifications enabled on this device"],nfOffDone:["تم إيقاف إشعارات هذا الجهاز","Notifications turned off on this device"],nfDenied:["الإذن مرفوض: فعّله من إعدادات الموقع في المتصفح (أيقونة القفل بجوار الرابط)","Permission denied: allow it in the browser's site settings (lock icon next to the address)"],nfTestT:["🔔 الإشعارات تعمل","🔔 Notifications work"],nfTestB:["ستصلك رسالة باسم الطفل عند قرب انتهاء وقته وعند انتهائه","You will get a message with the child's name when time is almost up and when it ends"],nfSoon:["باقي {m} دقيقة على انتهاء وقته","{m} min left"],nfOver:["انتهى وقت الطفل","Time is up"]});
 function alertsCard(){
  if(!can("settings"))return "";
  return '<div class="card" id="alcard"><h3>'+t("alTitle")+'</h3><div class="muted">'+t("alNote")+'</div><div class="grid2"><label style="grid-column:1/-1">'+t("alIdle")+'<input id="al_i" type="number" min="0" max="480" value="'+Math.round(idleLimit()/60000)+'"></label><label>'+t("alBanner")+'<input id="al_b" type="number" min="0" max="600" value="'+alertSec()+'"></label><label>'+t("alToast")+'<input id="al_t" type="number" min="1" max="30" value="'+toastSec()+'"></label></div><div class="row"><button class="btn pri" onclick="saveAlertPrefs()">'+t("save")+"</button></div></div>";
