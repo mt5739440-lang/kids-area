@@ -312,9 +312,14 @@ function refundForm(id,ap){
  modal("<h3>"+t("refundInv")+" #"+i.no+"</h3>"+i.lines.map((l,k)=>{const mx=refMax(l);return '<div class="line"><span>'+esc(l.name)+" ("+money(l.price)+")</span><input type=\"number\" id=\"rq"+k+"\" min=\"0\" max=\""+mx+"\" value=\"0\" style=\"width:70px\" "+(mx<=0?"disabled":"")+' oninput="refCalc()"></div>'}).join("")+
   '<label>'+t("refundMethod")+'<select id="rm">'+PAYM.map(m=>'<option value="'+m+'">'+mLabel(m)+"</option>").join("")+'</select></label><label>'+t("voidReason")+'<input id="rr"></label><div class="line"><span>'+t("refundAmount")+'</span><span class="tot" id="ramt">'+money(0)+'</span></div><div class="row"><button class="btn bad" onclick="refundDo()">'+t("confirmRefund")+'</button><button class="btn" onclick="closeModal()">'+t("cancel")+"</button></div>");
 }
+/* سعر الوحدة الفعلي المدفوع للسطر: بعد خصم الصنف ثم نصيبه من خصم الفاتورة (الشحن لا يدخل في الخصم فلا يُخفِّض نسبته) */
+function lineUnitNet(i,l){
+ const own=(l.ld||0),sumLd=r2(i.lines.reduce((x,y)=>x+(y.ld||0),0)),elig=r2(i.lines.reduce((x,y)=>x+(y.type==="topup"?0:y.price*y.qty),0));
+ const rest=elig-sumLd,invD=Math.max(0,r2((i.disc&&i.disc.amount||0)-sumLd)),f=rest>0?Math.max(0,1-invD/rest):1;
+ return ((l.price*l.qty-own)*f)/Math.max(1,l.qty)}
 function refItems(){
- const i=S.invoices.find(x=>x.id===window._rf.id),f=i.sub>0?i.total/i.sub:1,items=[];let a=0;
- i.lines.forEach((l,k)=>{const q=Math.min(Math.max(0,parseInt(norm($("#rq"+k).value),10)||0),refMax(l));if(q>0){items.push({k:k,q:q});a+=q*l.price*f}});
+ const i=S.invoices.find(x=>x.id===window._rf.id),items=[];let a=0;
+ i.lines.forEach((l,k)=>{const q=Math.min(Math.max(0,parseInt(norm($("#rq"+k).value),10)||0),refMax(l));if(q>0){items.push({k:k,q:q});a+=q*lineUnitNet(i,l)}});
  return {i:i,items:items,amt:r2(a)};
 }
 function refCalc(){$("#ramt").textContent=money(refItems().amt)}
