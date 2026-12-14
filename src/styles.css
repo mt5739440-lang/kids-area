@@ -155,3 +155,14 @@ table.one td .btn.sm{margin:0}
 table.one td,table.one th{padding-inline:4px}
 table.one .acts{display:flex;gap:4px;align-items:center;flex-wrap:nowrap}
 table.one td:last-child{width:1%}
+
+/* موبايل: تنبيهات أصغر ومحدودة الارتفاع، وأزرار أسهل في اللمس */
+@media(max-width:800px){
+ #alerts{max-height:24vh;overflow-y:auto;overscroll-behavior:contain;margin-bottom:6px}
+ .alertbox{padding:6px 34px 6px 10px;margin-bottom:5px;font-size:13px;line-height:1.35;border-radius:10px}
+ .alertbox .btn.sm{min-height:34px}
+ .xbtn{width:34px;height:34px;line-height:32px;top:0;inset-inline-end:0;font-size:16px}
+ table.one td .btn.sm,table.one .acts .btn{min-width:36px;min-height:36px}
+ table.one .acts{gap:6px}
+ input[type=checkbox],input[type=radio]{min-width:20px;min-height:20px}
+}
