@@ -39,11 +39,14 @@ function pCalc(){
  const elig=r2(P.lines.reduce((s,l)=>s+(l.type==="topup"?0:l.price*l.qty),0));
  const sub=r2(P.lines.reduce((s,l)=>s+l.price*l.qty,0));
  const D=P.coupon?P.coupon:P.disc;let d=0;
- if(D.value>0)d=D.type==="pct"?elig*Math.min(100,D.value)/100:D.value;
- d=r2(Math.min(elig,d));const lv=P.loy?r2(Math.max(0,Math.min(P.loy.value,elig-d))):0;return {sub:sub,d:r2(d+lv),dm:d,lv:lv,elig:elig,total:r2(sub-d-lv)};
+ /* خصم على مستوى الصنف: لكل سطر نسبة أو مبلغ (بحد أقصى قيمة السطر)، ثم يُطبَّق خصم الفاتورة على الباقي */
+ const lda=P.lines.map(l=>{if(P.coupon||l.type==="topup"||!l.ld||!(l.ld.value>0))return 0;const g=l.price*l.qty,x=l.ld.type==="pct"?g*Math.min(100,l.ld.value)/100:l.ld.value;return r2(Math.min(g,x))});
+ const lineD=r2(lda.reduce((x,y)=>x+y,0)),rest=r2(elig-lineD);
+ if(D.value>0)d=D.type==="pct"?rest*Math.min(100,D.value)/100:D.value;
+ d=r2(Math.min(rest,d));const lv=P.loy?r2(Math.max(0,Math.min(P.loy.value,rest-d))):0;const dm=r2(lineD+d);return {sub:sub,d:r2(dm+lv),dm:dm,lv:lv,lineD:lineD,lda:lda,elig:elig,total:r2(sub-dm-lv)};
 }
 function payOpen(o){
- P={invId:o.invId||null,customPrint:o.customPrint||null,title:o.title,lines:o.lines,gid:o.gid||null,print:o.print!==false,onDone:o.onDone,noDisc:!!o.noDisc,noPrepaid:!!o.noPrepaid,noCredit:!!o.noCredit,coupon:null,loy:null,disc:{type:"pct",value:0,reason:"",by:null,open:false},rows:[]};
+ P={invId:o.invId||null,customPrint:o.customPrint||null,title:o.title,lines:o.lines.map(l=>{const c=Object.assign({},l);delete c.ld;return c}),gid:o.gid||null,print:o.print!==false,onDone:o.onDone,noDisc:!!o.noDisc,noPrepaid:!!o.noPrepaid,noCredit:!!o.noCredit,coupon:null,loy:null,disc:{type:"pct",value:0,reason:"",by:null,open:false},rows:[]};
  P.rows=[{m:"cash",a:pCalc().total}];payRender();
 }
 function payRender(){
@@ -52,7 +55,7 @@ function payRender(){
  const methods=PAYM.concat(P.gid&&!P.noCredit?["credit"]:[]);
  const cpn=P.noDisc?"":P.coupon?'<div class="line"><span>'+t("couponLbl")+" "+esc(P.coupon.code)+'</span><button class="btn sm" onclick="removeCoupon()">'+t("removeCoupon")+"</button></div>":'<div class="row" style="margin:0 0 8px;flex-wrap:nowrap"><input id="cpn" placeholder="'+t("couponLbl")+'"><button class="btn sm" onclick="applyCoupon()">'+t("applyCoupon")+"</button></div>";
  const man=(P.noDisc||P.coupon)?"":(dOn?'<div class="grid2" style="gap:8px"><label>'+t("discount")+'<select id="dt" onchange="pDisc()"><option value="pct" '+(P.disc.type==="pct"?"selected":"")+'>%</option><option value="amt" '+(P.disc.type==="amt"?"selected":"")+">"+t("egp")+'</option></select></label><label>'+t("value")+'<input id="dv" type="number" min="0" step="0.5" value="'+(P.disc.value||"")+'" oninput="pDisc()"></label></div><label>'+t("discReason")+'<input id="dr" value="'+esc(P.disc.reason)+'" oninput="pDisc()"></label>':'<button class="btn sm" onclick="pAskDisc()">'+t("discount")+" ("+t("needSup")+")</button>");
- modal("<h3>"+esc(P.title)+"</h3>"+P.lines.map(l=>'<div class="line"><span>'+esc(l.name)+(l.qty>1?" ×"+l.qty:"")+"</span><span>"+money(l.price*l.qty)+"</span></div>").join("")+"<hr>"+cpn+loyBlk()+man+
+ modal("<h3>"+esc(P.title)+"</h3>"+P.lines.map((l,i)=>'<div class="line"><span>'+esc(l.name)+(l.qty>1?" ×"+l.qty:"")+"</span><span>"+money(l.price*l.qty)+"</span></div>"+(dOn&&l.type!=="topup"?'<div class="row ldrow" style="margin:0 0 6px;gap:6px;flex-wrap:nowrap"><span class="muted" style="white-space:nowrap">'+t("lineDisc")+'</span><select id="ldt_'+i+'" onchange="pLine('+i+')"><option value="pct" '+(!l.ld||l.ld.type==="pct"?"selected":"")+'>%</option><option value="amt" '+(l.ld&&l.ld.type==="amt"?"selected":"")+">"+t("egp")+'</option></select><input id="ldv_'+i+'" type="number" min="0" step="0.5" style="max-width:90px" value="'+(l.ld&&l.ld.value?l.ld.value:"")+'" oninput="pLine('+i+')"></div>':"")).join("")+"<hr>"+cpn+loyBlk()+man+
  '<div class="line"><span>'+t("subtotal")+'</span><span id="psub"></span></div><div class="line"><span>'+t("discount")+'</span><span id="pdisc"></span></div><div class="line"><span>'+t("total")+'</span><span class="tot" id="ptot"></span></div><h4>'+t("payMethods")+"</h4>"+
  P.rows.map((r,i)=>'<div class="grid2" style="gap:8px;margin-bottom:6px"><select onchange="pRow('+i+",'m',this.value)\">"+methods.map(m=>'<option value="'+m+'" '+(r.m===m?"selected":"")+">"+mLabel(m)+"</option>").join("")+'</select><div class="row" style="margin:0;flex-wrap:nowrap"><input type="number" min="0" step="0.5" id="pa_'+i+'" value="'+r.a+'" oninput="pRow('+i+",'a',this.value)\"><button class=\"btn sm\" onclick=\"pFill("+i+')">'+t("fill")+"</button>"+(P.rows.length>1?'<button class="btn sm" onclick="pDel('+i+')">✕</button>':"")+"</div></div>").join("")+
  '<div class="row" style="margin-top:0"><button class="btn sm" onclick="pAddRow()">'+t("addMethod")+'</button></div><div class="line"><span>'+t("remaining")+'</span><b id="prem"></b></div><label class="opt"><input type="checkbox" id="ppr" '+(P.print?"checked":"")+"><span>"+t("printReceipt")+'</span></label><div class="row"><button class="btn ok" onclick="payConfirm()">'+t("confirmPay")+'</button><button class="btn" onclick="payCancel()">'+t("cancel")+"</button></div>");
@@ -60,7 +63,7 @@ function payRender(){
 }
 function applyCoupon(){
  const r=couponCheck($("#cpn").value,P.gid);if(r.msg){toast(r.msg);return}
- P.coupon={code:r.c.code,type:r.c.type,value:r.c.value};P.disc={type:"pct",value:0,reason:"",by:null,open:false};
+ P.coupon={code:r.c.code,type:r.c.type,value:r.c.value};P.disc={type:"pct",value:0,reason:"",by:null,open:false};P.lines.forEach(l=>{delete l.ld});
  if(P.rows.length===1)P.rows[0].a=pCalc().total;payRender();
 }
 function removeCoupon(){P.coupon=null;if(P.rows.length===1)P.rows[0].a=pCalc().total;payRender()}
@@ -79,6 +82,13 @@ function pRow(i,k,v){if(k==="a")P.rows[i].a=Math.max(0,parseFloat(norm(v))||0);e
 function pAddRow(){const c=pCalc();P.rows.push({m:"card",a:Math.max(0,r2(c.total-P.rows.reduce((s,r)=>s+r.a,0)))});payRender()}
 function pDel(i){P.rows.splice(i,1);payRender()}
 function pFill(i){const c=pCalc();const o=P.rows.reduce((s,r,k)=>k===i?s:s+r.a,0);P.rows[i].a=Math.max(0,r2(c.total-o));payRender()}
+function pLine(i){
+ const l=P.lines[i];if(!l)return;const v=Math.max(0,parseFloat(norm($("#ldv_"+i).value))||0);
+ l.ld=v>0?{type:$("#ldt_"+i).value,value:v}:null;
+ if(v>0&&!P.disc.by&&can("discount"))P.disc.by=me;
+ if(P.rows.length===1){P.rows[0].a=pCalc().total;const e=$("#pa_0");if(e)e.value=P.rows[0].a}
+ payUpdate();
+}
 function pAskDisc(){needApproval(u=>{P.disc.open=true;P.disc.by=u;payRender()},payRender)}
 function payCancel(){P=null;closeModal()}
 function payConfirm(){
@@ -96,7 +106,7 @@ function payConfirm(){
  if(P.loy){const lr=t("loyTitle")+" "+P.loy.name;disc.reason=(disc.reason?disc.reason+" + ":"")+lr;if(!(c.dm>0)){disc.type="amt";disc.value=c.lv}}
  if(P.invId&&S.invoices.some(x=>x.id===P.invId)){toast(t("coAlready"));P=null;closeModal();render();return}
  const inv={id:P.invId||uid(),no:nextNo("invoice"),cashier:me.id,createdAt:now,shift:sh.id,
-  lines:P.lines.map(l=>({type:l.type,name:l.name,qty:l.qty,price:l.price,total:r2(l.price*l.qty),ret:0,pid:l.pid||null,ovBy:l.ovBy||null})),
+  lines:P.lines.map((l,k)=>({type:l.type,name:l.name,qty:l.qty,price:l.price,total:r2(l.price*l.qty),ret:0,pid:l.pid||null,ovBy:l.ovBy||null,ld:c.lda[k]>0?c.lda[k]:undefined})),
   sub:c.sub,disc:disc,total:c.total,coupon:P.coupon?P.coupon.code:null,
   payments:P.rows.filter(r=>r.m!=="credit"&&r.a>0).map(r=>({m:r.m,a:r2(r.a),shift:sh.id,at:now})),
   creditAmt:credit,gid:P.gid,visitIds:[],void:null};
@@ -115,7 +125,7 @@ function receiptInvoice(inv){
  (inv.visitIds||[]).forEach(id=>{const v=S.visits.find(x=>x.id===id);if(!v)return;any=true;
   h+='<div class="kid"><div class="b">'+esc(C(v.childId).name)+"</div>"+rw(t("checkIn"),fTime(v.checkIn))+(v.checkOut?rw(t("checkOut"),fTime(v.checkOut)):rw(t("expectedExit"),v.planType==="open"?t("open"):fTime(v.checkIn+v.minutes*60000)))+"</div>"});
  if(any)h+="<hr>";
- inv.lines.forEach(l=>{h+=rw(esc(l.name)+(l.qty>1?" ×"+l.qty:""),money(l.price*l.qty))});
+ inv.lines.forEach(l=>{h+=rw(esc(l.name)+(l.qty>1?" ×"+l.qty:""),money(l.price*l.qty));if(l.ld>0)h+=rw("&nbsp;&nbsp;"+t("discount"),"-"+money(l.ld))});
  h+="<hr>";
  if(inv.disc.amount>0)h+=rw(t("subtotal"),money(inv.sub))+rw(t("discount"),"-"+money(inv.disc.amount));
  h+=rw(t("total"),money(inv.total),true);
