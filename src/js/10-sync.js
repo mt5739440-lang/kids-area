@@ -202,10 +202,11 @@ async function syJoinDB(){
  if(!DB.shared.users||!DB.shared.users.length){DB=JSON.parse(keep);SYQQ=JSON.parse(qk);SYHH=JSON.parse(hk);SY.on=false;S=compose(CUR);syMsg(t("syEmpty"));return}
  if(!DB.branches.some(b=>b.id===CUR))CUR=DB.branches[0].id;
  S=compose(CUR);migrate(S);try{sessionStorage.removeItem("ls_user")}catch(e){}
+ BLK={};blkSave();   // كتل الأرقام المحجوزة تخص القاعدة القديمة
  me=null;save();SY.err="";SYSTAT="ok";sySave();location.reload();
 }
 function syNow(){if(!can("settings"))return;syRun()}
-function syDisconnect(){if(!can("settings"))return;SY.on=false;SY.tok=null;SY.ref=null;SYQQ={};SYHH={};SY.lastPull="";SYSTAT="off";sySave();render()}
+function syDisconnect(){if(!can("settings"))return;SY.on=false;SY.tok=null;SY.ref=null;SYQQ={};SYHH={};SY.lastPull="";SYSTAT="off";BLK={};blkSave();sySave();render()}
 function syCard(){
  const n=Object.keys(SYQQ).length;
  return '<div class="card" id="sycard"><h3>'+t("syTitle")+'</h3><div class="muted">'+t("syWarn")+"</div>"+

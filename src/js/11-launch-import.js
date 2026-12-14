@@ -68,7 +68,7 @@ async function imRead(z,name){
  const out=f.meth===0?data:await imInflate(data);
  return new TextDecoder("utf-8").decode(out);
 }
-function imColIdx(ref){const m=/^([A-Z]+)/.exec(ref);let n=0;for(const ch of m[1])n=n*26+ch.charCodeAt(0)-64;return n-1}
+function imColIdx(ref){const m=/^([A-Za-z]+)/.exec(ref||"");if(!m)return -1;let n=0;for(const ch of m[1].toUpperCase())n=n*26+ch.charCodeAt(0)-64;return n-1}
 async function imXlsx(buf){
  const z=await imZip(buf),P=new DOMParser();
  let ss=[];const sx=await imRead(z,"xl/sharedStrings.xml");
@@ -77,8 +77,9 @@ async function imXlsx(buf){
  if(!sheets.length)throw new Error("sheet");
  const d=P.parseFromString(await imRead(z,sheets[0]),"application/xml"),rows=[];
  Array.from(d.getElementsByTagName("row")).forEach(r=>{
-  const row=[];Array.from(r.getElementsByTagName("c")).forEach(c=>{
-   const i=imColIdx(c.getAttribute("r")),ty=c.getAttribute("t"),v=c.getElementsByTagName("v")[0],is=c.getElementsByTagName("is")[0];
+  const row=[];let nxt=0;Array.from(r.getElementsByTagName("c")).forEach(c=>{
+   let i=imColIdx(c.getAttribute("r"));if(i<0)i=nxt;nxt=i+1;   // خلية بلا مرجع r: التالية بالترتيب
+   const ty=c.getAttribute("t"),v=c.getElementsByTagName("v")[0],is=c.getElementsByTagName("is")[0];
    let val="";if(ty==="s"&&v)val=ss[parseInt(v.textContent,10)]||"";else if(ty==="inlineStr"&&is)val=Array.from(is.getElementsByTagName("t")).map(t=>t.textContent).join("");else if(v)val=v.textContent;
    row[i]=val;
   });

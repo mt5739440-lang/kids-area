@@ -460,7 +460,7 @@ function saveSettings(){
  np.forEach(x=>Object.assign(x[0],x[1]));s.defPlan=$("#sdp")?$("#sdp").value:s.defPlan;if(!s.defPlan)delete s.defPlan;
  log("settings",chgTxt(bfS,snapS(),LS)||"no change");save();toast(t("saved"));render();
 }
-function resetDemo(){if(SY.on){toast(t("resetSync"));return}if(!confirm(t("resetSure")))return;DB=freshDB();CUR="b1";S=compose(CUR);migrate(S);syncOut();me=null;try{sessionStorage.removeItem("ls_branch")}catch(e){}try{sessionStorage.removeItem("ls_user")}catch(e){}save();render()}
+function resetDemo(){if(SY.on){toast(t("resetSync"));return}if(!confirm(t("resetSure")))return;DB=freshDB();BLK={};blkSave();CUR="b1";S=compose(CUR);migrate(S);syncOut();me=null;try{sessionStorage.removeItem("ls_branch")}catch(e){}try{sessionStorage.removeItem("ls_user")}catch(e){}save();render()}
 
 /* ============ audit ============ */
 views.audit=function(){

@@ -188,7 +188,7 @@ function drCopy(day){
 function drDay(){
  if(!me||!can("reports")||!waNum(S.settings.mgmtPhone))return null;
  const now=new Date(),td=dayKey(Date.now()),yd=dayKey(Date.now()-86400000),hr=+(S.settings.drHour==null?22:S.settings.drHour);
- const hour=+now.toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",hour12:false}).slice(0,2);
+ const hour=hourOf(now.getTime());   // h23: منتصف الليل = 0 وليس 24
  const has=d=>S.invoices.some(i=>dayKey(i.createdAt)===d&&!i.void);
  if(hour>=hr&&has(td)&&S.settings.drSent!==td)return td;
  if(has(yd)&&S.settings.drSent!==yd&&S.settings.drSent!==td&&hour<hr)return yd;
