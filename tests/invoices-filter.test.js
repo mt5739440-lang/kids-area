@@ -5,7 +5,6 @@ const w=dom.window,$=s=>w.document.querySelector(s),E=c=>w.eval(c);let bad=0;con
 $("#lu").value="u3";$("#lp").value="3333";w.doLogin();
 E("S.invoices.length=0");
 // فواتير اليوم بأوقات مختلفة (بتوقيت التطبيق) + واحدة أمس
-const base=E("new Date(dayKey(Date.now())+'T00:00:00Z').getTime()");
 const mk=(no,h,m,total,extra)=>E("S.invoices.push(Object.assign({id:'i"+no+"',no:"+no+",createdAt:"+(E("(function(){const d=dayKey(Date.now());let t=new Date(d+'T"+String(h).padStart(2,'0')+":"+String(m).padStart(2,'0')+":00Z').getTime();for(let k=0;k<3;k++){const g=tKey(t);const want='"+String(h).padStart(2,'0')+":"+String(m).padStart(2,'0')+"';const [gh,gm]=g.split(':').map(Number);let df=((+'"+h+"'-gh)*60+(+'"+m+"'-gm));df=((df+720)%1440+1440)%1440-720;t+=df*60000}return t})()"))+",cashier:'u3',lines:[],disc:{amount:0},payments:[{m:\"cash\",a:"+total+"}],total:"+total+",paid:"+total+"},"+(extra||"{}")+"))");
 mk(101,9,0,50);mk(102,12,30,200);mk(103,15,45,20,"{void:true}");mk(104,18,10,120);mk(105,22,5,80);
 E("go('invoices')");

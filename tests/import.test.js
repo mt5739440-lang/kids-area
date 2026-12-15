@@ -35,7 +35,7 @@ const fakeInput=(name,buf)=>({files:[{name:name,arrayBuffer:async()=>buf.buffer.
  ok(E("getBackups().some(b=>b.kind==='pre')"),"backup taken before import");
  // csv utf-8 bom with quoted comma
  w.eval("window.__imErr=null");await w.imFile(fakeInput("c.csv",fs.readFileSync(dir+"/customers.csv")));
- console.log("TOAST:",$("#toast").textContent,"ERR:",w.__imErr&&w.__imErr.stack);ok(E("IM.plan.newC")===1&&E("IM.rows[1][0]")==="أبو, خالد","csv: BOM + quoted comma handled");
+ ok(E("IM.plan.newC")===1&&E("IM.rows[1][0]")==="أبو, خالد","csv: BOM + quoted comma handled");
  w.imGo();ok(E("S.guardians.some(g=>g.name==='أبو, خالد')&&S.children.some(c=>c.name==='خالد'&&c.notes==='ملاحظة, بفاصلة')"),"csv guardian and child saved");
  // windows-1256 csv with semicolons
  await w.imFile(fakeInput("c2.csv",fs.readFileSync(dir+"/customers1256.csv")));
@@ -47,8 +47,8 @@ const fakeInput=(name,buf)=>({files:[{name:name,arrayBuffer:async()=>buf.buffer.
  w.closeModal();
  // cashier cannot import
  w.logout();$("#lu").value="u1";$("#lp").value="1111";w.doLogin();
- const before=E("S.guardians.length");await w.imFile(fakeInput("customers.xlsx",fs.readFileSync(dir+"/customers.xlsx")));
- ok(E("S.guardians.length")===before&&!E("IM&&IM.plan&&0"),"cashier cannot import");
+ E("IM=null");const before=E("S.guardians.length");await w.imFile(fakeInput("customers.xlsx",fs.readFileSync(dir+"/customers.xlsx")));
+ ok(E("S.guardians.length")===before&&!E("IM&&IM.plan"),"cashier cannot import");
  ok(!/NaN|undefined/.test($("#view").textContent),"no NaN/undefined on screen");
  console.log(bad?"FAILED":"ALL PASS");process.exit(bad?1:0);
 })().catch(e=>{console.log("CRASH",e);process.exit(2)});

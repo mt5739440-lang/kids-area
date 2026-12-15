@@ -2,7 +2,6 @@ const {JSDOM}=require("jsdom"),fs=require("fs");
 const dom=new JSDOM(fs.readFileSync(process.argv[2],"utf8"),{runScripts:"dangerously",url:"http://localhost/",pretendToBeVisual:true,beforeParse(w){w.confirm=()=>true;w.print=()=>{};w.open=()=>{}}});
 const w=dom.window,$=s=>w.document.querySelector(s),E=c=>w.eval(c);let bad=0;const ok=(c,m)=>{console.log((c?"PASS ":"FAIL ")+m);if(!c)bad++};
 $("#lu").value="u4";$("#lp").value="4444";w.doLogin();
-const M=60000;
 E("window.V=S.visits.find(v=>v.status==='in'&&v.planType==='fixed');V.checkIn=Date.now()-40*60000;V.minutes=60;V.pausedMs=0;V.pausedAt=null");
 const el0=E("Math.floor(info(V,Date.now()).el/60)");ok(el0===40,"elapsed 40 min before pause ("+el0+")");
 E("visitPause(V.id)");ok(!!E("V.pausedAt"),"pause sets pausedAt");

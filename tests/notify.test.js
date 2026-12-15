@@ -16,8 +16,7 @@ mk("v4","c4",60,10);      // باقي 50 => ok
 E("nfCheck()");ok(shown.length===0,"off by default: nothing shown");
 ok(/nfbtn/.test(E("nfBtn()")),"enable button present");
 // 2) التفعيل يطلب الإذن ويرسل إشعار تجريبي
-E("nfToggle()");await_(0);
-function await_(){}
+E("nfToggle()");
 ok(E("nfOn()")===true,"enabled after permission granted");
 ok(shown.some(x=>/الإشعارات تعمل/.test(x[0])),"test notification shown");
 shown.length=0;

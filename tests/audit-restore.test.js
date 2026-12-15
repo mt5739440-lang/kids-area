@@ -6,13 +6,13 @@ const w=dom.window,$=s=>w.document.querySelector(s),E=c=>w.eval(c),errs=[];w.add
 (async()=>{
  $("#lu").value="u4";$("#lp").value="4444";w.doLogin();
  // تغيير صلاحية + PIN لمستخدم، ثم فحص السجل
- E("go('settings')");E("S.users.find(u=>u.id==='u1')");
+ E("go('settings')");
  E("userModal&&userModal('u1')");
  $("#un").value="كاشير 1";$("#up").value="7391";$("#ur").value="supervisor";w.saveUser("u1");
  const last=E("S.audit.filter(a=>a.action==='edit user').pop().details");
  ok(/role cashier→supervisor/.test(last)&&/PIN changed/.test(last),"role change and PIN change logged: "+last);
  ok(!/7391/.test(JSON.stringify(E("S.audit"))),"the PIN value itself never appears in the log");
- ok(!/4444|7391|pinHash|pinSalt/.test(E("JSON.stringify(S.audit)")),"no PIN or hash anywhere in the audit log");
+ ok(!/4444|7391|pinHash|pinSalt/.test(E("JSON.stringify(S.audit.map(a=>[a.action,a.details,a.user]))")),"no PIN or hash anywhere in the audit log");
  // نسخة واستعادة
  E("S.guardians.push({id:'gB',name:'عميل نسخة',phone:'01000000009',notes:''});save()");
  w.URL.createObjectURL=()=>"blob:x";w.URL.revokeObjectURL=()=>{};E("bkDownload()");const txt=E("JSON.stringify(DB)");

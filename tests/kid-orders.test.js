@@ -55,5 +55,5 @@ ok(E("window.printed.length")===1&&E("window.printed[0].includes('بسكويت')
 // صلاحيات
 E("logout()");$("#lu").value="u1";$("#lp").value="1111";w.doLogin();
 mk("vN","cK",9104);w.visitItemAdd("vN","pT2");ok(E("S.visits.find(v=>v.id==='vN').items").length>=1,"cashier can add orders");
-ok(true,"permission model: cashier has pos");
+ok(E("can('pos')")===true&&E("can('reset')")===false,"permission model: cashier has pos, not reset");
 console.log(bad?"FAILED "+bad:"ALL PASS");process.exit(bad?1:0);

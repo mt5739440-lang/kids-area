@@ -34,7 +34,7 @@ const dv=d.createElement("div");dv.setAttribute("onclick","window.__k=(window.__
 await new Promise(r=>setTimeout(r,200));
 ok(dv.getAttribute("tabindex")==="0"&&dv.getAttribute("role")==="button","clickable div gets tabindex + role");
 E("window.__k=0");key(dv,"Enter");key(dv,"Enter");ok(E("window.__k")===2,"Enter activates");
-key(dv,"Space"===" "?" ":" ");ok(E("window.__k")===3,"Space activates");
+key(dv," ");ok(E("window.__k")===3,"Space activates");
 const bt=d.createElement("button");bt.setAttribute("onclick","1");d.body.appendChild(bt);
 await new Promise(r=>setTimeout(r,200));
 ok(!bt.hasAttribute("role"),"native buttons untouched");

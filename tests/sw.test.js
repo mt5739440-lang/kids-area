@@ -10,7 +10,7 @@ function mk(fetchImpl,pre){
 }
 (async()=>{
  // install tolerates a missing file
- let w=[];const m=mk(async r=>r.url.includes("icon-512")?new Response("",{status:404}):new Response("ok"));
+ const m=mk(async r=>r.url.includes("icon-512")?new Response("",{status:404}):new Response("ok"));
  await new Promise(res=>m.L.install({waitUntil:p=>p.then(res)}));ok(m.store.size===20,"install caches the rest when one file 404s ("+m.store.size+")");
  ok(m.reloads.every(x=>x==="reload"),"install requests use cache:reload");
  // CORE failure aborts install (old cache stays), OPT failure does not
@@ -27,6 +27,11 @@ function mk(fetchImpl,pre){
  // offline navigate without index.html => error response, no TypeError
  const m4=mk(async()=>{throw 1});let r4;m4.L.fetch({request:new Request("http://x/",{}),respondWith:p=>r4=p,waitUntil(){}});
  let ok4=false;try{const x=await r4;ok4=x&&x.type==="error"}catch(e){ok4=false}ok(ok4,"no cache + offline gives Response.error, not undefined");
+ // ردّ متحوَّل (redirected) لا يُخزَّن في الكاش
+ {const rd=new Response("moved",{status:200});Object.defineProperty(rd,"redirected",{value:true});
+  const m6=mk(async()=>rd);let r6;m6.L.fetch({request:new Request("http://x/redir.js"),respondWith:p=>r6=p,waitUntil(){}});
+  const got=await r6;await new Promise(r=>setTimeout(r,20));
+  ok(got.status===200&&m6.puts.length===0&&!m6.store.has("/redir.js"),"redirected response passes through but is not cached");}
  // only-if-cached ignored
  const m5=mk(async()=>new Response("x"));let called=false;m5.L.fetch({request:{method:"GET",cache:"only-if-cached",mode:"cors",url:"http://x/a"},respondWith:()=>called=true});
  ok(!called,"only-if-cached non-same-origin skipped");

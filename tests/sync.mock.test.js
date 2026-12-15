@@ -47,7 +47,6 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const login=(d,id,pin)=>{if(d.E("me"))d.w.logout();d.$("#lu").value=id;d.$("#lp").value=pin;d.w.doLogin()};
 (async()=>{
  const A=boot(),B=boot();
- const conn=(d,email,pw)=>{d.w.go("settings");d.E("view='settings'");};
  // device A: ops uploads
  login(A,"u3","3333");
  A.E("S.guardians.push({id:'gSh',name:'ولي مشترك',phone:'01099990000',notes:''});S.children.push({id:'kSh',guardianId:'gSh',name:'طفل مشترك',age:7,notes:''})");A.E("save()");
@@ -67,10 +66,10 @@ const login=(d,id,pin)=>{if(d.E("me"))d.w.logout();d.$("#lu").value=id;d.$("#lp"
  await A.w.syRun();ok(A.E("Object.keys(SYQQ).length")===0,"no echo loop after pull (jsonb key order)");
  const posts0=srv.posts;await A.w.syRun();ok(srv.posts===posts0,"idle sync sends nothing");
  // device B: branch 2 supervisor joins
- B.w.go;login(B,"u3","3333");B.w.eval("views.backupBody()");
+ login(B,"u3","3333");B.w.eval("views.backupBody()");
  B.$("#syu").value="https://proj.supabase.co";B.$("#syk").value="sb_publishable_x";B.$("#sye").value="s2@x.com";B.$("#syp").value="pw3";
  B.w.location.reload=()=>{};
- let reloaded=false;try{Object.defineProperty(B.w,"__rl",{value:1})}catch(e){}
+
  await B.w.syJoinDB().catch(()=>{});
  ok(B.E("DB.shared.guardians.some(g=>g.id==='gSh')"),"device B received shared guardian");
  ok(B.E("DB.byBranch.b2.invoices.length")>=2,"device B received its own branch (b2) invoices");
@@ -80,7 +79,7 @@ const login=(d,id,pin)=>{if(d.E("me"))d.w.logout();d.$("#lu").value=id;d.$("#lp"
  B.E("S.guardians.push({id:'gFromB',name:'من الفرع الثاني',phone:'01088880000',notes:''});S.invoices.push({id:'b2new',no:99,cashier:'u5',createdAt:Date.now(),shift:'sh_b2',lines:[],sub:5,disc:{type:'pct',value:0,amount:0,reason:'',by:null},total:5,payments:[{m:'cash',a:5,shift:'sh_b2',at:Date.now()}],creditAmt:0,gid:null,visitIds:[],void:null})");
  B.E("save()");await B.w.syRun();
  ok(srv.docs.has("guardians|gFromB")&&srv.docs.has("invoices|b2:b2new"),"B pushed guardian and b2 invoice");
- A.E("SY.tok&&0");await A.w.syRun();
+ await A.w.syRun();
  ok(A.E("S.guardians.some(g=>g.id==='gFromB')"),"A pulled guardian created at B (shared across branches)");
  ok(A.E("DB.byBranch.b2.invoices.some(i=>i.id==='b2new')"),"ops device A sees b2 invoice (ops has all branches)");
  ok(A.E("Object.keys(SYQQ).length")===0,"A queue empty after pull");

@@ -4,7 +4,6 @@ let bad=0;const ok=(c,m)=>{console.log((c?"PASS ":"FAIL ")+m);if(!c)bad++};
 const dom=new JSDOM(fs.readFileSync(process.argv[2],"utf8"),{runScripts:"dangerously",url:"http://localhost/",pretendToBeVisual:true,beforeParse(w){w.confirm=()=>true;w.print=()=>{}}});
 const w=dom.window,$=s=>w.document.querySelector(s),E=c=>w.eval(c),errs=[];w.addEventListener("error",e=>errs.push(e.message));
 const fill=(n,p,p2)=>{$("#sn").value=n;$("#sp").value=p;$("#sp2").value=p2};
-const toastTxt=()=>$("#toast")?$("#toast").textContent:"";
 (async()=>{
  ok(E("S.users.length")===0,"no default users on a fresh install");
  E("SETUP_H=''");E("renderSetup()");   // هذا الاختبار بدون كود إعداد؛ البوابة لها setup-code.test.js

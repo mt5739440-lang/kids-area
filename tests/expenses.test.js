@@ -5,7 +5,7 @@ const w=dom.window,$=s=>w.document.querySelector(s),E=c=>w.eval(c);
 w.eval("window.printHTML=function(){};window.printA4=function(){};");
 let bad=0;const ok=(c,m)=>{console.log((c?"PASS ":"FAIL ")+m);if(!c)bad++};
 const login=(id,pin)=>{if(E("me"))w.logout();$("#lu").value=id;$("#lp").value=pin;w.doLogin()};
-const toasts=[];E("(()=>{const o=toast;toast=function(m){window.__t=m;return o.apply(this,arguments)}})()");
+E("(()=>{const o=toast;toast=function(m){window.__t=m;return o.apply(this,arguments)}})()");
 // close any open demo shift for a clean start
 login("u3","3333");
 E("S.shifts.forEach(s=>{if(s.status==='open'){s.status='closed';s.closedAt=Date.now();s.expected=0;s.counted=0;s.diff=0}})");E("save()");

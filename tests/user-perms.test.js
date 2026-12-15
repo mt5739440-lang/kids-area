@@ -30,7 +30,6 @@ E("userModal('u1')");d.querySelectorAll(".upm").forEach(e=>e.value="");w.saveUse
 ok(E("S.users.find(u=>u.id==='u1').perms")===undefined,"all role-default clears perms");
 // 5) المشرف/الكاشير لا يرى المحرر
 E("userModal('u1')");ok(!!$("#upbox"),"admin still sees it");E("closeModal()");
-E("S.users.find(u=>u.id==='u3').role");
 E("logout()");$("#lu").value="u3";$("#lp").value="3333";w.doLogin();
 E("go('settings');window._st='users';render();userModal('u1')");
 ok(!$("#upbox"),"ops (not admin) cannot edit per-user permissions");

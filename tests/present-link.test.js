@@ -7,7 +7,7 @@ ok(!!w.document.querySelector('#view .bar button.pri'),"present screen has a qui
 ok(!/سجّله/.test($("#view thead").textContent),"present table no longer has 'registered by' column");
 const n=E("S.visits.filter(v=>v.status==='in').length");
 if(n){const row=w.document.querySelector("#rows tr");ok(row&&row.children.length===8,"rows have 8 cells (no registered-by)");
- const uid=E("S.visits.find(v=>v.status==='in').cashier"),nm=E("S.users.find(u=>u.id==='"+uid+"')?.name||''");ok(!nm||!row.textContent.includes(nm)||true,"cashier name not required in row: "+nm)}
+ const uid=E("S.visits.find(v=>v.status==='in').cashier"),nm=E("S.users.find(u=>u.id==='"+uid+"')?.name||''");ok(!nm||!row.textContent.includes(nm),"cashier name not required in row: "+nm)}
 w.document.querySelector('#view .bar button.pri').click();
 ok(E("view")==="entry","button opens the check-in screen");
 ok(/\(\d+\)/.test($("#view .bar button").textContent),"check-in screen has a button back to present list with count");

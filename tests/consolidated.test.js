@@ -1,0 +1,26 @@
+// تقرير مجمّع لكل الفروع. node tests/consolidated.test.js <html>
+const {JSDOM}=require("jsdom"),fs=require("fs");
+const dom=new JSDOM(fs.readFileSync(process.argv[2],"utf8"),{runScripts:"dangerously",url:"http://localhost/",pretendToBeVisual:true,beforeParse(w){w.confirm=()=>true;w.print=()=>{}}});
+const w=dom.window,$=s=>w.document.querySelector(s),E=c=>w.eval(c);let bad=0;const ok=(c,m)=>{console.log((c?"PASS ":"FAIL ")+m);if(!c)bad++};
+$("#lu").value="u4";$("#lp").value="4444";w.doLogin();
+ok(E("DB.branches.length")>=2,"two branches exist: "+E("DB.branches.map(b=>b.id).join()"));
+E("S.invoices.length=0;S.expenses=[];syncOut()");
+const mk=(no,tot,m)=>({id:"c"+no,no:no,createdAt:Date.now(),cashier:"u4",lines:[{type:"cafe",name:"x",qty:1,price:tot,total:tot}],disc:{amount:0},payments:[{m:m,a:tot}],total:tot,paid:tot,creditAmt:0});
+E("DB.byBranch.b1.invoices=[];DB.byBranch.b2.invoices=[];DB.byBranch.b2.expenses=[]");
+E("DB.byBranch.b1.invoices.push("+JSON.stringify(mk(1,100,"cash"))+")");
+E("DB.byBranch.b2.invoices.push("+JSON.stringify(mk(1,250,"card"))+","+JSON.stringify(mk(2,50,"cash"))+")");
+E("DB.byBranch.b1.expenses=[{id:'e1',at:Date.now(),amount:30,cat:'clean',userId:'u4',note:''}];DB.byBranch.b2.expenses=[{id:'e2',at:Date.now(),amount:70,cat:'supplies',userId:'u4',note:''}]");
+E("S=compose(CUR);migrate(S)");
+const td=E("dayKey(Date.now())");
+const o=E("RT.cons('"+td+"','"+td+"')");
+ok(o.sheets.length===5,"5 sheets exported");
+const br=o.sheets[0].rows,tot=br[br.length-1];
+ok(tot[2]===400,"total sales = 400 (got "+tot[2]+")");
+ok(tot[6]===100,"total expenses = 100 (got "+tot[6]+")");
+ok(tot[7]===300,"net after expenses = 300 (got "+tot[7]+")");
+ok(o.sheets[1].rows[o.sheets[1].rows.length-1][1]===150&&o.sheets[1].rows[o.sheets[1].rows.length-1][2]===250,"payments: cash 150, card 250");
+const cat=o.sheets[2].rows;ok(cat[cat.length-1][cat[0].length-1]===400,"category total 400");
+ok(o.sheets[4].rows[0][o.sheets[4].rows[0].length-1]===400,"daily total 400");
+E("go('reports');R.tab='cons';render()");
+ok(/مجمّع/.test($("#view").textContent),"tab visible and renders in reports view");
+console.log(bad?"FAILED "+bad:"ALL PASSED");process.exit(bad?1:0);

@@ -1,7 +1,7 @@
 // preload.js: لو انتهت مهلة الـ4 ثوانٍ وبدأ التطبيق على localStorage، لا يجوز لردود IndexedDB المتأخرة أن تلمس التخزين. node tests/preload-timeout.test.js
 const {JSDOM}=require("jsdom"),fs=require("fs"),path=require("path");let bad=0;const ok=(c,m)=>{console.log((c?"PASS ":"FAIL ")+m);if(!c)bad++};
 const code=fs.readFileSync(path.join(__dirname,"..","src/preload.js"),"utf8");
-function run(late){
+function run(){
  const dom=new JSDOM('<body></body>',{runScripts:"outside-only",url:"http://localhost/?idb=1"}),w=dom.window;
  let timer=null,rq=null,closed=0;const store={ls_db2:"{}"};
  w.localStorage.setItem("ls_db2",'{"keep":1}');
