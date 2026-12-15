@@ -15,6 +15,7 @@ test("كل ملفات src/js تُحمَّل بدون أخطاء وتظهر شا�
 });
 test("دخول المدير وفتح التقارير وتبويب الولاء",async({page})=>{
  const errs=[];await open(page,errs);await login(page,"u4","4444");
+ expect((await page.locator("nav button").allTextContents()).some(t=>/الإعدادات/.test(t))).toBe(true);   // الأدمن يراها: شاهد يثبت أن فحص الكاشير ليس فارغًا
  await page.evaluate(()=>{go("reports");R.tab="loy";render()});
  await expect(page.locator("#view")).toContainText("الولاء");
  expect(errs).toEqual([]);
@@ -35,6 +36,7 @@ test("كاشير: لا يرى الإعدادات، والتبويبات قابل
  const errs=[];await open(page,errs);await login(page,"u1","1111");
  const labels=await page.locator("nav button").allTextContents();
  expect(labels.length).toBeGreaterThan(2);
+ expect(labels.some(t=>/الإعدادات/.test(t))).toBe(false);
  await page.locator("nav button").first().focus();await page.keyboard.press("Tab");
  expect(await page.evaluate(()=>document.activeElement.tagName)).toBe("BUTTON");
  expect(errs).toEqual([]);
