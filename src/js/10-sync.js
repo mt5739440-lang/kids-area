@@ -160,11 +160,14 @@ async function coFresh(ids){
  if(bad){toast(t("coAlready"));closeModal();render()}
  return !bad;
 }
+let coLock=false;   /* ضغطتان سريعتان أثناء انتظار السحب: الثانية تُتجاهل */
 {const _cc=confirmCheckout,_cg=confirmGroupCheckout;   // بدون مزامنة يعمل الأصل فورًا كما كان
  confirmCheckout=function(){const o=window._co,a=arguments,me_=this;if(!SY.on||!o||!o.id)return _cc.apply(me_,a);
-  return coFresh([o.id]).then(ok=>{if(ok)return _cc.apply(me_,a)})};
+  if(coLock)return;coLock=true;
+  return coFresh([o.id]).then(ok=>{if(ok)return _cc.apply(me_,a)}).finally(()=>{coLock=false})};
  confirmGroupCheckout=function(){const o=window._co,a=arguments,me_=this;if(!SY.on||!o||!o.group)return _cg.apply(me_,a);
-  return coFresh(o.items.map(it=>it.v.id)).then(ok=>{if(!ok)return;o.items.forEach(it=>{it.v=S.visits.find(x=>x.id===it.v.id)||it.v});return _cg.apply(me_,a)})}}
+  if(coLock)return;coLock=true;
+  return coFresh(o.items.map(it=>it.v.id)).then(ok=>{if(!ok)return;o.items.forEach(it=>{it.v=S.visits.find(x=>x.id===it.v.id)||it.v});return _cg.apply(me_,a)}).finally(()=>{coLock=false})}}
 async function syRun(){
  if(!SY.on||syBusy)return;syBusy=true;
  try{

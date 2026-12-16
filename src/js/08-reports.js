@@ -64,7 +64,7 @@ function repData(a,b){
   i.payments.forEach(p=>{if(PM.includes(p.m))d[p.m]=r2(d[p.m]+p.a)});
   i.lines.forEach(l=>{if(l.type==="topup")return;const k=["visit","late","cafe","game","package","party"].includes(l.type)||pcatsCustom().some(c=>c.id===l.type)?l.type:"other";cat[k]=r2((cat[k]||0)+l.price*l.qty)});
  });
- S.refunds.forEach(r=>{const d=dm[dayKey(r.at)];if(d){d.refunds=r2(d.refunds+r.a);if(PM.includes(r.m))d[r.m]=r2(d[r.m]-r.a)}});
+ S.refunds.forEach(r=>{const d=dm[dayKey(r.at)];if(d){d.refunds=r2(d.refunds+r.a);if(PM.includes(r.m))d[r.m]=r2(d[r.m]-refCash(r))}});
  S.visits.forEach(v=>{
   const d=dm[dayKey(v.checkIn)];if(!d)return;
   d.visits++;hours[hourOf(v.checkIn)]++;

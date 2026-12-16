@@ -397,7 +397,13 @@ views.history=function(){
 };
 function reprint(id){
  const v=S.visits.find(x=>x.id===id);if(!v)return;
- if(v.status==="out")printHTML(receiptExit(v));else printHTML(receiptEntry(S.visits.filter(x=>x.group===v.group)));
+ if(v.status==="out"){
+  /* إن وُجدت فاتورة الخروج نعيد طباعتها كما صدرت (بخصوماتها وتفاصيل المجموعة)، وإلا إيصال الخروج البسيط */
+  const inv=v.exitInvoiceId&&S.invoices.find(x=>x.id===v.exitInvoiceId);
+  if(inv){const vs=(inv.visitIds||[]).map(x=>S.visits.find(y=>y.id===x)).filter(Boolean);
+   printHTML(vs.length>1?receiptExitGroup(vs,inv):receiptInvoice(inv))}
+  else printHTML(receiptExit(v))}
+ else printHTML(receiptEntry(S.visits.filter(x=>x.group===v.group)));
 }
 
 /* ============ users ============ */

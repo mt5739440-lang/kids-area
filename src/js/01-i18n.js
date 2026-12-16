@@ -30,6 +30,8 @@ loyStOn:["الولاء مفعّل","Loyalty ON"],loyStOff:["الولاء متو�
 defPlan:["الباقة الافتراضية عند تسجيل الدخول","Default plan at entry"],defPlanNone:["بدون (يختارها الكاشير)","None (cashier chooses)"],defPlanNote:["تظهر مختارة مسبقًا في شاشة تسجيل الدخول، ويقدر الكاشير يغيّرها. خاصة بهذا الفرع.","Pre-selected on the entry screen; the cashier can change it. Per branch."],
 lineDisc:["خصم الصنف","Item discount"],
 syJoinNet:["تعذّر السحب من القاعدة (مشكلة اتصال أو صلاحيات). لم يتغيّر شيء على هذا الجهاز، حاول مرة أخرى.","Could not pull from the database (connection or permissions problem). Nothing changed on this device; try again."],
+loyPaidOnly:["النقاط على المبلغ المدفوع فقط (نقاط الآجل تُضاف عند التحصيل)","Points on the paid amount only (credit earns points when collected)"],
+refSplit:["يُردّ نقدًا: # • يخفّض المديونية: #","Cash back: # • reduces the debt: #"],
 rights:["© 2026 SYSTEM KIDS AREA — جميع الحقوق محفوظة","© 2026 SYSTEM KIDS AREA — All rights reserved"],
 present:["الأطفال الموجودين الآن","Children inside now"],newEntry:["تسجيل دخول","New check-in"],history:["الزيارات والتقارير","Visits & reports"],
 guardians:["أولياء الأمور والأطفال","Guardians & children"],settings:["الإعدادات","Settings"],users:["المستخدمين","Users"],audit:["سجل التدقيق","Audit log"],

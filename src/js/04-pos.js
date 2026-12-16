@@ -13,8 +13,11 @@ const r2=n=>Math.round(n*100)/100;
 const curShift=()=>S.shifts.find(s=>s.status==="open")||null;
 function requireShift(){if(curShift())return true;closeModal();toast(t("needShift"));view="shift";render();return false}
 const paidOf=i=>r2(i.payments.reduce((s,p)=>s+p.a,0));
-const dueOf=i=>i.void?0:r2(i.total-paidOf(i));
 const refundedOf=i=>r2(S.refunds.filter(r=>r.inv===i.id).reduce((s,r)=>s+r.a,0));
+/* الاسترجاع: a = قيمة البنود المرتجعة، cash = ما خرج فعلًا من الدرج (الباقي يخفّض المديونية). الاسترجاعات القديمة بلا cash تُعامل كأنها كلها نقد */
+const refCash=r=>r.cash!==undefined?r.cash:r.a;
+const cashOutOf=i=>r2(S.refunds.filter(r=>r.inv===i.id).reduce((s,r)=>s+refCash(r),0));
+const dueOf=i=>i.void?0:Math.max(0,r2(i.total-refundedOf(i)-(paidOf(i)-cashOutOf(i))));
 const rw=(a,b,bold)=>'<div class="r'+(bold?" b":"")+'"><span>'+a+"</span><span>"+esc(b)+"</span></div>";
 const kpi=(a,b)=>'<div class="kpi">'+a+"<b>"+b+"</b></div>";
 
@@ -174,7 +177,7 @@ function shiftStats(sh){
   if(i.shift===sh.id&&!i.void){cnt++;sales+=invRevenue(i);topups+=invTopup(i);credit+=i.creditAmt;disc+=i.disc.amount}
   if(i.void&&i.void.shift===sh.id){voids++;i.payments.forEach(p=>{out[p.m]=(out[p.m]||0)+p.a;voidAmt+=p.a})}
  });
- S.refunds.filter(r=>r.shift===sh.id).forEach(r=>{out[r.m]=(out[r.m]||0)+r.a;refAmt+=r.a});
+ S.refunds.filter(r=>r.shift===sh.id).forEach(r=>{out[r.m]=(out[r.m]||0)+refCash(r);refAmt+=r.a});
  Object.keys(net).forEach(m=>{net[m]=r2(net[m]-(out[m]||0))});
  return {net:net,sales:r2(sales),cnt:cnt,credit:r2(credit),disc:r2(disc),voids:voids,voidAmt:r2(voidAmt),refAmt:r2(refAmt),topups:r2(topups),exp:expT,expected:r2(sh.openingCash+net.cash-expT)};
 }
@@ -282,7 +285,7 @@ function collectDo(id){
  const i=S.invoices.find(x=>x.id===id),a=r2(parseFloat(norm($("#ca2").value)));
  if(!i||!(a>0)||a>dueOf(i)+0.005){toast(t("payMismatch"));return}
  if(!requireShift())return;
- i.payments.push({m:$("#cm").value,a:a,shift:curShift().id,at:Date.now()});
+ i.payments.push({m:$("#cm").value,a:a,shift:curShift().id,at:Date.now()});loyCollect(i,a);
  log("collect","invoice #"+i.no+" "+a);save();closeModal();render();
 }
 function voidStart(id){
@@ -310,7 +313,7 @@ function refundStart(id){const i=S.invoices.find(x=>x.id===id);if(!i||i.void)ret
 function refundForm(id,ap){
  const i=S.invoices.find(x=>x.id===id);window._rf={id:id,ap:ap,amt:0};
  modal("<h3>"+t("refundInv")+" #"+i.no+"</h3>"+i.lines.map((l,k)=>{const mx=refMax(l);return '<div class="line"><span>'+esc(l.name)+" ("+money(l.price)+")</span><input type=\"number\" id=\"rq"+k+"\" min=\"0\" max=\""+mx+"\" value=\"0\" style=\"width:70px\" "+(mx<=0?"disabled":"")+' oninput="refCalc()"></div>'}).join("")+
-  '<label>'+t("refundMethod")+'<select id="rm">'+PAYM.map(m=>'<option value="'+m+'">'+mLabel(m)+"</option>").join("")+'</select></label><label>'+t("voidReason")+'<input id="rr"></label><div class="line"><span>'+t("refundAmount")+'</span><span class="tot" id="ramt">'+money(0)+'</span></div><div class="row"><button class="btn bad" onclick="refundDo()">'+t("confirmRefund")+'</button><button class="btn" onclick="closeModal()">'+t("cancel")+"</button></div>");
+  '<label>'+t("refundMethod")+'<select id="rm">'+PAYM.map(m=>'<option value="'+m+'">'+mLabel(m)+"</option>").join("")+'</select></label><label>'+t("voidReason")+'<input id="rr"></label><div class="line"><span>'+t("refundAmount")+'</span><span class="tot" id="ramt">'+money(0)+'</span></div><div class="muted" id="rsplit"></div><div class="row"><button class="btn bad" onclick="refundDo()">'+t("confirmRefund")+'</button><button class="btn" onclick="closeModal()">'+t("cancel")+"</button></div>");
 }
 /* سعر الوحدة الفعلي المدفوع للسطر: بعد خصم الصنف ثم نصيبه من خصم الفاتورة (الشحن لا يدخل في الخصم فلا يُخفِّض نسبته) */
 function lineUnitNet(i,l){
@@ -322,16 +325,18 @@ function refItems(){
  i.lines.forEach((l,k)=>{const q=Math.min(Math.max(0,parseInt(norm($("#rq"+k).value),10)||0),refMax(l));if(q>0){items.push({k:k,q:q});a+=q*lineUnitNet(i,l)}});
  return {i:i,items:items,amt:r2(a)};
 }
-function refCalc(){$("#ramt").textContent=money(refItems().amt)}
+function refSplit(i,amt){const cash=Math.max(0,r2(amt-dueOf(i)));return {cash:cash,debt:r2(amt-cash)}}
+function refCalc(){const r=refItems();$("#ramt").textContent=money(r.amt);const e=$("#rsplit"),s=refSplit(r.i,r.amt);if(e)e.textContent=r.amt>0&&s.debt>0?t("refSplit").replace("#",money(s.cash)).replace("#",money(s.debt)):""}
 function refundDo(){
  const r=refItems(),reason=$("#rr").value.trim();
  if(!r.items.length||!(r.amt>0)){toast(t("nothingToRefund"));return}
  if(!reason){toast(t("needReason"));return}
  if(!requireShift())return;
- S.refunds.push({id:uid(),inv:r.i.id,items:r.items,a:r.amt,m:$("#rm").value,reason:reason,by:me.id,approvedBy:window._rf.ap,at:Date.now(),shift:curShift().id});
+ const sp=refSplit(r.i,r.amt);   /* ما لم يُدفع بعد (آجل) يخفّض المديونية أولًا ولا يخرج نقدًا */
+ S.refunds.push({id:uid(),inv:r.i.id,items:r.items,a:r.amt,cash:sp.cash,m:$("#rm").value,reason:reason,by:me.id,approvedBy:window._rf.ap,at:Date.now(),shift:curShift().id});
  loyRefund(r.i.id,r.amt);
  r.items.forEach(x=>{r.i.lines[x.k].ret=(r.i.lines[x.k].ret||0)+x.q});stockRefund(r.i,r.items);
- log("refund","invoice #"+r.i.no+" "+r.amt+" "+reason);save();closeModal();render();
+ log("refund","invoice #"+r.i.no+" "+r.amt+(sp.debt>0?" (cash "+sp.cash+", debt -"+sp.debt+")":"")+" "+reason);save();closeModal();render();
 }
 
 /* ---- product catalog (settings) ---- */

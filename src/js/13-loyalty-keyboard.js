@@ -1,15 +1,20 @@
 "use strict";
 /* ============ نقاط الولاء: تُكتسب على الفواتير وتُستبدل عند الدفع ============ */
-function loyCfg(){return Object.assign({on:true,per:10,ptVal:0.5,rewards:[{id:"lr1",name:t("loyDef1"),pts:100,value:60},{id:"lr2",name:t("loyDef2"),pts:40,value:20}]},S.settings.loy||{})}
+function loyCfg(){return Object.assign({on:true,paidOnly:false,per:10,ptVal:0.5,rewards:[{id:"lr1",name:t("loyDef1"),pts:100,value:60},{id:"lr2",name:t("loyDef2"),pts:40,value:20}]},S.settings.loy||{})}
 function loyBal(gid){return(S.loyaltyTx||[]).reduce((a,x)=>x.gid===gid?a+x.pts:a,0)}
 function loyAdd(gid,pts,type,inv,note){if(!gid||!pts)return;S.loyaltyTx=S.loyaltyTx||[];S.loyaltyTx.push({id:uid(),gid:gid,pts:pts,type:type,inv:inv||null,at:Date.now(),by:me?me.id:null,note:note||""})}
 function loyPost(inv){
  if(!inv.gid)return;const cfg=loyCfg();
  if(P&&P.loy){loyAdd(inv.gid,-P.loy.pts,"redeem",inv.id,P.loy.name);inv.loyRedeem={pts:P.loy.pts,value:P.loy.value,name:P.loy.name}}
  if(!cfg.on)return;
- const tp=inv.lines.reduce((s,l)=>s+(l.type==="topup"?l.price*l.qty:0),0),base=Math.max(0,r2(inv.total-tp)),pts=Math.floor(base/Math.max(1,cfg.per));
+ const tp=inv.lines.reduce((s,l)=>s+(l.type==="topup"?l.price*l.qty:0),0),base=Math.max(0,r2(inv.total-tp-(cfg.paidOnly?(inv.creditAmt||0):0))),pts=Math.floor(base/Math.max(1,cfg.per));
  if(pts>0){loyAdd(inv.gid,pts,"earn",inv.id);inv.loyEarn=pts}
 }
+/* عند تفعيل «النقاط على المدفوع فقط»: تُمنح نقاط الآجل وقت التحصيل، بسقف النقاط الكاملة للفاتورة */
+function loyCollect(i,a){
+ const cfg=loyCfg();if(!i.gid||!cfg.on||!cfg.paidOnly)return;
+ const tp=i.lines.reduce((s,l)=>s+(l.type==="topup"?l.price*l.qty:0),0),per=Math.max(1,cfg.per),cap=Math.floor(Math.max(0,r2(i.total-tp))/per);
+ const pts=Math.min(Math.floor(a/per),cap-(i.loyEarn||0));if(pts>0){loyAdd(i.gid,pts,"earn",i.id);i.loyEarn=(i.loyEarn||0)+pts}}
 function loyVoid(i){if(!i.gid)return;if(i.loyEarn)loyAdd(i.gid,-(i.loyEarn-(i.loyRev||0)),"void",i.id);if(i.loyRedeem)loyAdd(i.gid,i.loyRedeem.pts,"void",i.id,i.loyRedeem.name)}
 function loyRefund(invId,amt){const i=S.invoices.find(x=>x.id===invId);if(!i||!i.gid||!i.loyEarn)return;const pts=Math.min(Math.floor(amt/Math.max(1,loyCfg().per)),i.loyEarn-(i.loyRev||0));if(pts>0){loyAdd(i.gid,-pts,"refund",i.id);i.loyRev=(i.loyRev||0)+pts}}
 function loyBlk(){
@@ -40,7 +45,7 @@ function loyAdjust(gid){
 function loyCard(){
  if(!can("settings"))return "";window._ly=null;return loyCardHtml(loyCfg())}
 function loyCardHtml(c){
- return '<div class="card" id="loycard"><h3>🎁 '+t("loyTitle")+'</h3><div class="row" style="align-items:center"><span class="tag '+(c.on?"ok":"bad")+'" id="ly_st">'+(c.on?t("loyStOn"):t("loyStOff"))+'</span><button class="btn sm '+(c.on?"":"pri")+'" id="ly_tg" onclick="loyToggle()">'+(c.on?t("loyDoOff"):t("loyDoOn"))+'</button></div><div class="muted">'+(c.on?"":t("loyOffNote")+" ")+t("loyHelp")+'</div><label class="opt"><input type="checkbox" id="ly_on" '+(c.on?"checked":"")+'><span>'+t("loyOn")+'</span></label><div class="fgrid"><label>'+t("loyPer")+'<input id="ly_per" type="number" min="1" step="1" value="'+c.per+'"></label><label>'+t("loyPtVal")+'<input id="ly_pv" type="number" min="0" step="0.05" value="'+c.ptVal+'"></label></div><h4>'+t("loyRewards")+"</h4>"+
+ return '<div class="card" id="loycard"><h3>🎁 '+t("loyTitle")+'</h3><div class="row" style="align-items:center"><span class="tag '+(c.on?"ok":"bad")+'" id="ly_st">'+(c.on?t("loyStOn"):t("loyStOff"))+'</span><button class="btn sm '+(c.on?"":"pri")+'" id="ly_tg" onclick="loyToggle()">'+(c.on?t("loyDoOff"):t("loyDoOn"))+'</button></div><div class="muted">'+(c.on?"":t("loyOffNote")+" ")+t("loyHelp")+'</div><label class="opt"><input type="checkbox" id="ly_on" '+(c.on?"checked":"")+'><span>'+t("loyOn")+'</span></label><label class="opt"><input type="checkbox" id="ly_po" '+(c.paidOnly?"checked":"")+'><span>'+t("loyPaidOnly")+'</span></label><div class="fgrid"><label>'+t("loyPer")+'<input id="ly_per" type="number" min="1" step="1" value="'+c.per+'"></label><label>'+t("loyPtVal")+'<input id="ly_pv" type="number" min="0" step="0.05" value="'+c.ptVal+'"></label></div><h4>'+t("loyRewards")+"</h4>"+
   c.rewards.map((r,i)=>'<div class="fgrid"><label>'+t("loyRName")+'<input id="ly_n'+i+'" value="'+esc(r.name)+'"></label><label>'+t("loyRPts")+'<input id="ly_p'+i+'" type="number" min="1" step="1" value="'+r.pts+'"></label><label>'+t("loyRVal")+'<input id="ly_v'+i+'" type="number" min="0" step="0.5" value="'+r.value+'"></label><button class="btn sm bad" onclick="loyDel('+i+')">'+t("delete")+"</button></div>").join("")+
   '<div class="row"><button class="btn sm" onclick="loyAddR()">'+t("loyAddR")+'</button><button class="btn pri" onclick="loySave()">'+t("save")+"</button></div></div>"}
 function loyToggle(){
@@ -48,7 +53,7 @@ function loyToggle(){
  S.settings.loy=Object.assign({},S.settings.loy||{},{on:on,per:c.per,ptVal:c.ptVal,rewards:c.rewards});
  log("loyalty settings",t("loyOn")+": "+(c.on?"on":"off")+" → "+(on?"on":"off"));window._ly=null;save();toast(on?t("loyNowOn"):t("loyNowOff"));render()}
 function loyRead(){
- const c=window._ly||JSON.parse(JSON.stringify(loyCfg()));c.on=$("#ly_on").checked;c.per=parseFloat(norm($("#ly_per").value));c.ptVal=parseFloat(norm($("#ly_pv").value));
+ const c=window._ly||JSON.parse(JSON.stringify(loyCfg()));c.on=$("#ly_on").checked;c.paidOnly=!!($("#ly_po")&&$("#ly_po").checked);c.per=parseFloat(norm($("#ly_per").value));c.ptVal=parseFloat(norm($("#ly_pv").value));
  c.rewards.forEach((r,i)=>{r.name=$("#ly_n"+i).value.trim();r.pts=parseInt(norm($("#ly_p"+i).value),10);r.value=parseFloat(norm($("#ly_v"+i).value))});window._ly=c;return c}
 function loyRepaint(){const e=$("#loycard");if(e)e.outerHTML=loyCardHtml(window._ly)}
 function loyAddR(){loyRead();window._ly.rewards.push({id:uid(),name:"",pts:50,value:10});loyRepaint()}
@@ -56,8 +61,8 @@ function loyDel(i){loyRead();window._ly.rewards.splice(i,1);loyRepaint()}
 function loySave(){
  if(!can("settings"))return;const c=loyRead();
  if(!(c.per>=1)||!(c.ptVal>=0)||c.rewards.some(r=>!r.name||!(r.pts>=1)||!(r.value>=0))){toast(t("loyBad"));return}
- const old=loyCfg();S.settings.loy={on:c.on,per:c.per,ptVal:c.ptVal,rewards:c.rewards.map(r=>({id:r.id,name:r.name,pts:r.pts,value:r.value}))};
- log("loyalty settings",chgTxt({on:old.on,per:old.per,ptVal:old.ptVal,rewards:old.rewards.map(r=>r.name+"/"+r.pts+"/"+r.value).join(", ")},{on:c.on,per:c.per,ptVal:c.ptVal,rewards:c.rewards.map(r=>r.name+"/"+r.pts+"/"+r.value).join(", ")},{on:t("loyOn"),per:t("loyPer"),ptVal:t("loyPtVal"),rewards:t("loyRewards")}));
+ const old=loyCfg();S.settings.loy={on:c.on,paidOnly:!!c.paidOnly,per:c.per,ptVal:c.ptVal,rewards:c.rewards.map(r=>({id:r.id,name:r.name,pts:r.pts,value:r.value}))};
+ log("loyalty settings",chgTxt({on:old.on,paidOnly:!!old.paidOnly,per:old.per,ptVal:old.ptVal,rewards:old.rewards.map(r=>r.name+"/"+r.pts+"/"+r.value).join(", ")},{on:c.on,paidOnly:!!c.paidOnly,per:c.per,ptVal:c.ptVal,rewards:c.rewards.map(r=>r.name+"/"+r.pts+"/"+r.value).join(", ")},{on:t("loyOn"),paidOnly:t("loyPaidOnly"),per:t("loyPer"),ptVal:t("loyPtVal"),rewards:t("loyRewards")}));
  window._ly=null;save();toast(t("loySaved"));render()}
 {const _ly0=views.settingsBody;views.settingsBody=function(){_ly0();(window._hT||$("#view")).insertAdjacentHTML("beforeend",loyCard())}}
 
