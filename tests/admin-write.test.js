@@ -30,7 +30,8 @@ const w=dom.window,$=s=>w.document.querySelector(s),E=c=>w.eval(c);let bad=0;con
  calls.length=0;mode="ok";q();E("me={id:'a',role:'admin'};pinSet(me,'4821');APIN=null;window._apAsk=0;closeModal()");
  await E("syPush()");
  ok(!$("#modal").hidden&&!!$("#apin"),"admin without PIN in memory: PIN dialog shown");
- $("#apin").value="9999";w.apinOk();ok(E("APIN")===null,"wrong PIN rejected locally (no server attempt)");
+ mode="bad";$("#apin").value="9999";w.apinOk();await new Promise(r=>setTimeout(r,80));ok(E("APIN")===null,"wrong PIN: the server decides (bad pin clears it)");
+ mode="ok";E("window._apAsk=0");await E("syPush()");
  $("#apin").value="4821";w.apinOk();ok(E("APIN")==="4821"&&$("#modal").hidden,"right PIN accepted, dialog closed");
  // 6) فشل إرسال المستخدمين (500) لا يوقف رفع الزيارات
  q();E("APIN='4821'");const f0=w.fetch;w.fetch=async(url,req)=>{const p=new URL(url).pathname;if(p.includes("admin_write"))return {ok:false,status:500,text:async()=>"{}"};return f0(url,req)};
