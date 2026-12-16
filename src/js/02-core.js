@@ -263,6 +263,19 @@ function receiptExit(v){
 let view="present";
 const views={};
 function setLang(l){lang=l;try{localStorage.setItem("ls_lang",l)}catch(e){}render()}
+/* manual theme: "" = follow the OS, "dark" / "light" = forced. Per device (localStorage), never synced. */
+const THEMES=["","dark","light"];
+let theme=(()=>{try{const v=localStorage.getItem("ls_theme");return v==="dark"||v==="light"?v:""}catch(e){return ""}})();
+function applyTheme(){
+ const r=document.documentElement;
+ if(theme)r.setAttribute("data-theme",theme);else r.removeAttribute("data-theme");
+ const m=document.querySelectorAll('meta[name="theme-color"]');
+ if(m.length>1){const c=theme==="dark"?["#2a2470","#2a2470"]:theme==="light"?["#3f33b0","#3f33b0"]:["#3f33b0","#2a2470"];m[0].setAttribute("content",c[0]);m[1].setAttribute("content",c[1])}
+}
+function setTheme(v){theme=v==="dark"||v==="light"?v:"";try{if(theme)localStorage.setItem("ls_theme",theme);else localStorage.removeItem("ls_theme")}catch(e){}applyTheme();render()}
+function cycleTheme(){setTheme(THEMES[(THEMES.indexOf(theme)+1)%THEMES.length])}
+function themeBtn(){const k=theme==="dark"?"themeDark":theme==="light"?"themeLight":"themeAuto";const ic=theme==="dark"?"🌙":theme==="light"?"☀️":"🌓";return '<button class="btn sm themebtn" onclick="cycleTheme()" title="'+esc(t(k))+'" aria-label="'+esc(t(k))+'">'+ic+'</button>'}
+applyTheme();
 function go(v){view=v;ALK={};render()}
 function render(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
@@ -271,7 +284,7 @@ function render(){
  const items=[["present","present",true],["entry","newEntry",can("entry")],["pos","posTitle",can("pos")],["shift","shiftTitle",can("shift")],["invoices","invoices",can("invoices")],["expenses","expTitle",can("expense")],["parties","partiesTitle",can("parties")],["hr","hrTitle",can("attendance")||can("hr")],["inventory","invTitle",can("inventory")],["maint","maintTitle",can("report")],["reports","reportsTitle",can("reportShift")],["guardians","guardians",can("guardians")],["settings","settings",can("settings")||can("users")||can("audit")]].filter(x=>x[2]);
  if(view==="audit"){window._st="audit";view="settings"}
  if(!items.some(x=>x[0]===view))view="present";
- $("#app").innerHTML='<header><h1>'+esc(S.settings.venue)+(S.settings.branch?" – "+esc(S.settings.branch):"")+'</h1>'+branchBadge()+'<span class="who">'+esc(me.name)+" ("+t(ROLES[me.role])+')</span><button class="btn sm" onclick="setLang(\''+(lang==="ar"?"en":"ar")+'\')">'+(lang==="ar"?"English":"عربي")+'</button><button class="btn sm" onclick="logout()">'+t("logout")+'</button></header><nav>'+
+ $("#app").innerHTML='<header><h1>'+esc(S.settings.venue)+(S.settings.branch?" – "+esc(S.settings.branch):"")+'</h1>'+branchBadge()+'<span class="who">'+esc(me.name)+" ("+t(ROLES[me.role])+')</span><button class="btn sm" onclick="setLang(\''+(lang==="ar"?"en":"ar")+'\')">'+(lang==="ar"?"English":"عربي")+'</button>'+themeBtn()+'<button class="btn sm" onclick="logout()">'+t("logout")+'</button></header><nav>'+
   items.map(x=>'<button class="'+(view===x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')">'+t(x[1])+"</button>").join("")+'</nav><main id="view"></main>';
  {const cb=document.getElementById("cartbar");if(cb&&view!=="pos")cb.remove();const hd=document.querySelector("header");if(hd)document.documentElement.style.setProperty("--hh",hd.offsetHeight+"px");const on=document.querySelector("nav button.on");if(on&&on.scrollIntoView)try{on.scrollIntoView({inline:"center",block:"nearest"})}catch(e){}}
  views[view]();
@@ -280,7 +293,7 @@ function render(){
 function renderLogin(){
  const act=S.users.filter(u=>u.active);
  if(!act.length)return renderSetup();
- $("#app").innerHTML='<div class="login card"><h2>'+t("appName")+'</h2><label>'+t("user")+'<select id="lu">'+act.map(u=>'<option value="'+u.id+'">'+esc(u.name)+" – "+t(ROLES[u.role])+"</option>").join("")+'</select></label><label>'+t("pin")+'<input id="lp" type="password" inputmode="numeric" maxlength="4" onkeydown="if(event.key===\'Enter\')doLogin()"></label><button class="btn pri big" onclick="doLogin()">'+t("enter")+'</button>'+'<p class="muted" style="font-size:11px;text-align:center;margin-top:14px">'+t("rights")+'</p><div class="row"><button class="btn sm" onclick="setLang(\''+(lang==="ar"?"en":"ar")+'\')">'+(lang==="ar"?"English":"عربي")+"</button></div></div>";
+ $("#app").innerHTML='<div class="login card"><h2>'+t("appName")+'</h2><label>'+t("user")+'<select id="lu">'+act.map(u=>'<option value="'+u.id+'">'+esc(u.name)+" – "+t(ROLES[u.role])+"</option>").join("")+'</select></label><label>'+t("pin")+'<input id="lp" type="password" inputmode="numeric" maxlength="4" onkeydown="if(event.key===\'Enter\')doLogin()"></label><button class="btn pri big" onclick="doLogin()">'+t("enter")+'</button>'+'<p class="muted" style="font-size:11px;text-align:center;margin-top:14px">'+t("rights")+'</p><div class="row"><button class="btn sm" onclick="setLang(\''+(lang==="ar"?"en":"ar")+'\')">'+(lang==="ar"?"English":"عربي")+"</button>"+themeBtn()+"</div></div>";
 }
 /* ============ first run: create the first admin (no default PINs) ============ */
 /* كود إعداد أول مدير: الـ hash فقط داخل الملف (SHA-256)؛ فارغ = بدون كود. يُضبط بـ tools/set-setup-code.js
@@ -307,7 +320,7 @@ function renderSetup(){
  '<label>'+t("syUrl")+'<input id="syu" dir="ltr" value="'+esc(SY.url)+'"></label><label>'+t("syKey")+'<input id="syk" dir="ltr" value="'+esc(SY.key)+'"></label>'+
  '<label>'+t("syEmail")+'<input id="sye" dir="ltr" value="'+esc(SY.email)+'"></label><label>'+t("syPass")+'<input id="syp" type="password" dir="ltr"></label>'+
  '<div class="muted" id="symsg"></div><button class="btn" onclick="syJoinDB()">'+t("setupJoinBtn")+'</button></details>'+
- '<p class="muted" style="font-size:11px;text-align:center;margin-top:14px">'+t("rights")+'</p><div class="row"><button class="btn sm" onclick="setLang(\''+(lang==="ar"?"en":"ar")+'\')">'+(lang==="ar"?"English":"عربي")+"</button></div></div>";
+ '<p class="muted" style="font-size:11px;text-align:center;margin-top:14px">'+t("rights")+'</p><div class="row"><button class="btn sm" onclick="setLang(\''+(lang==="ar"?"en":"ar")+'\')">'+(lang==="ar"?"English":"عربي")+"</button>"+themeBtn()+"</div></div>";
 }
 function setupAdmin(){
  if(!setupNeeded())return;
