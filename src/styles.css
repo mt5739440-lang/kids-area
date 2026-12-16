@@ -166,3 +166,33 @@ table.one td:last-child{width:1%}
  table.one .acts{gap:6px}
  input[type=checkbox],input[type=radio]{min-width:20px;min-height:20px}
 }
+
+/* ===== manual theme (v93): force-dark copy of the OS-dark rules above; data-theme="dark" wins on a light OS, data-theme="light" is handled by the :not() guards ===== */
+:root[data-theme="dark"]{color-scheme:dark}:root[data-theme="light"]{color-scheme:light}
+ :root[data-theme="dark"]{--bg:#121626;--card:#1c2236;--ink:#eef1fb;--muted:#b3bcd8;--pri:#8a7dff;--pri2:#2b2f57;--ok:#4fd08f;--warn:#f0b43a;--bad:#ff7a82;--line:#37405f}
+ :root[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+ :root[data-theme="dark"] header{background:#2a2470}
+ :root[data-theme="dark"] nav{background:#171c2e;border-color:var(--line)}
+ :root[data-theme="dark"] nav button,:root[data-theme="dark"] .btn,:root[data-theme="dark"] .brsel,:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea,:root[data-theme="dark"] .kpi,:root[data-theme="dark"] .pbtn,:root[data-theme="dark"] .cday,:root[data-theme="dark"] .opt,:root[data-theme="dark"] .dlg{background:#1c2236;color:var(--ink);border-color:#45507a}
+ :root[data-theme="dark"] nav button.on,:root[data-theme="dark"] .btn.pri{background:#6a5df0;border-color:#6a5df0;color:#fff}
+ :root[data-theme="dark"] .btn.ok{background:#16864f;border-color:#16864f;color:#fff}
+ :root[data-theme="dark"] .btn.bad{background:#d64550;border-color:#d64550;color:#fff}
+ :root[data-theme="dark"] .card{background:var(--card);border-color:var(--line);box-shadow:none}
+ :root[data-theme="dark"] th{background:#232a45;color:#dbe1f5}
+ :root[data-theme="dark"] tbody tr:nth-child(even) td{background:#202741}
+ :root[data-theme="dark"] tbody tr:hover td{background:#2a3358}
+ :root[data-theme="dark"] label{color:#cfd6ee}
+ :root[data-theme="dark"] .tag.ok{background:#12382a;color:#7ee0ad;border-color:#25694b}
+ :root[data-theme="dark"] .tag.soon{background:#3f3210;color:#ffd77a;border-color:#7a6320}
+ :root[data-theme="dark"] .tag.over{background:#431a20;color:#ff9aa1;border-color:#86303a}
+ :root[data-theme="dark"] .alertbox.soon{background:#3f3210;color:#ffe3a0;border-color:#7a6320}
+ :root[data-theme="dark"] .alertbox.over{background:#431a20;color:#ffb3b8;border-color:#86303a}
+ :root[data-theme="dark"] .alertbox.party{background:#172a4a;color:#a9c9f5;border-color:#2e578f}
+ :root[data-theme="dark"] .cday.past{background:#171c2e}
+ :root[data-theme="dark"] .chip{background:#2b2f57;color:#cfc9ff}
+ :root[data-theme="dark"] .chip.done{background:#12382a;color:#7ee0ad}
+ :root[data-theme="dark"] .res:hover,:root[data-theme="dark"] .pbtn:hover{background:#2a3358}
+ :root[data-theme="dark"] .opt.on{background:#2b2f57;border-color:var(--pri)}
+@media(max-width:800px){:root[data-theme="dark"] .rt tbody tr:nth-child(even){background:#202741}:root[data-theme="dark"] .rt tbody tr:hover{background:#2a3358}}
+:root[data-theme="dark"] .sybanner{background:#3a2a0e;color:#ffd699;border-color:#7a5a1e}:root[data-theme="dark"] .sybanner.dr{background:#0f3322;color:#9be3bd;border-color:#1f6b46}
+.themebtn{min-width:38px;padding-inline:8px}
