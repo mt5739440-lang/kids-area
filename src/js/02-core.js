@@ -135,7 +135,9 @@ const KV=(()=>{
   get(k){if(idb&&BIG[k])return k in c?c[k]:null;try{return localStorage.getItem(k)}catch(e){return null}},
   set(k,v){if(idb&&BIG[k]){c[k]=v;pend[k]=v;flush();return}localStorage.setItem(k,v)},
   del(k){if(idb&&BIG[k]){delete c[k];pend[k]=null;flush();return}localStorage.removeItem(k)},
-  size(){let n=0;Object.keys(c).forEach(k=>{n+=k.length+String(c[k]).length});return n}};
+  size(){let n=0;Object.keys(c).forEach(k=>{n+=k.length+String(c[k]).length});return n},
+  /* ينتهي حين تُكتب كل التغييرات المعلّقة في IndexedDB (أو بعد مهلة): نستخدمه قبل إعادة تحميل الصفحة */
+  idle(maxMs){return new Promise(res=>{const t0=Date.now(),chk=()=>{if(!idb||(!busy&&!Object.keys(pend).length)||Date.now()-t0>(maxMs||5000))res();else setTimeout(chk,25)};chk()})}};
 })();
 function loadDB(){
  let raw=null;try{raw=KV.get(DBKEY)}catch(e){}
@@ -330,7 +332,7 @@ function doLogin(){
  if(lk){toast(t("pinLocked")+" "+lk+" "+t("secs"));return}
  if(!u||!pinOk(u,norm($("#lp").value))){if(u){pinFailAdd(u.id);save()}toast(t("wrongPin"));return}
  {const o=pinFails();if(o[u.id]){delete o[u.id];pinFailSave(o)}}
- me=u;APIN=(u.role==="admin"||u.role==="ops")?norm($("#lp").value):null;bindBranch();try{sessionStorage.setItem("ls_user",u.id)}catch(e){}log("login");autoBackup();save();view="present";render();setTimeout(lsWarn,1500);
+ me=u;APIN=(u.role==="admin"||u.role==="ops")?norm($("#lp").value):null;if(APIN)apinRemember(APIN);bindBranch();try{sessionStorage.setItem("ls_user",u.id)}catch(e){}log("login");autoBackup();save();view="present";render();setTimeout(lsWarn,1500);
 }
 /* خروج تلقائي عند عدم النشاط (الافتراضي 30 دقيقة؛ S.settings.idleMin=0 لإيقافه) */
 let lastAct=Date.now();

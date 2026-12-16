@@ -61,26 +61,35 @@ async function syLogin(email,pw){
  if(!r.ok||!r.json||!r.json.access_token)return false;
  SY.tok=r.json.access_token;SY.ref=r.json.refresh_token||null;SY.email=email;sySave();return true;
 }
-let APIN=null; /* رقم المدير في الذاكرة فقط (لا يُحفظ) لإرسال تعديلات المستخدمين عبر دالة السيرفر */
+let APIN=null,APINH=[]; /* رقم المدير في الذاكرة فقط (لا يُحفظ) لإرسال تعديلات المستخدمين عبر دالة السيرفر. APINH: آخر أرقام استُخدمت (حتى 3) لأن المدير قد يغيّر رقمه قبل أن يعرف السيرفر الـ hash الجديد */
+function apinRemember(v){if(!v)return;APINH=APINH.filter(x=>x!==v);APINH.unshift(v);if(APINH.length>3)APINH.length=3}
 function apinAsk(){
  const m=$("#modal");if(!m||!m.hidden||Date.now()-(window._apAsk||0)<300000)return;window._apAsk=Date.now();
  modal("<h3>"+t("apinTitle")+'</h3><p class="muted">'+t("apinHint")+'</p><label>'+t("pinLbl")+'<input id="apin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" onkeydown="if(event.key===\'Enter\')apinOk()"></label><div class="row"><button class="btn pri" onclick="apinOk()">'+t("apinGo")+'</button><button class="btn" onclick="closeModal()">'+t("cancel")+"</button></div>");
  setTimeout(()=>{const e=$("#apin");if(e)e.focus()},50)}
 function apinOk(){const v=norm(($("#apin")||{}).value||"");
  if(!/^\d{4}$/.test(v)){toast(t("setupPin4"));return}
- if(!me||!pinOk(me,v)){toast(t("wrongPin"));return}
- APIN=v;closeModal();if(typeof syRun==="function")syRun()}
+ /* لا نشترط مطابقة الرقم محليًا: قد يكون الرقم القديم قبل تغييره وهو ما يعرفه السيرفر. القرار للسيرفر (مع قفل المحاولات) */
+ APIN=v;apinRemember(v);closeModal();if(typeof syRun==="function")syRun()}
 async function syPushUsers(){
- const ks=Object.keys(SYQQ).filter(k=>SYQQ[k].collection==="users");if(!ks.length||!me||(me.role!=="admin"&&me.role!=="ops"))return;
- if(!APIN){apinAsk();return}
- const objs=ks.map(k=>SYQQ[k]);
- const r=await syReq("POST","/rest/v1/rpc/admin_write",{p_pin:APIN,p_rows:objs.map(q=>({collection:"users",id:q.id,branch_id:q.branch_id||"",data:q.data,deleted:!!q.deleted}))});
+ const ks=Object.keys(SYQQ).filter(k=>SYQQ[k].collection==="users");if(!ks.length){APINH=[];return}
+ if(!me||(me.role!=="admin"&&me.role!=="ops"))return;
+ const cand=[];[APIN].concat(APINH).forEach(p=>{if(p&&cand.indexOf(p)<0)cand.push(p)});
+ if(!cand.length){apinAsk();return}
+ const objs=ks.map(k=>SYQQ[k]),rows=objs.map(q=>({collection:"users",id:q.id,branch_id:q.branch_id||"",data:q.data,deleted:!!q.deleted}));
+ let r=null,used=null;
+ for(const p of cand){   /* نجرّب الرقم الحالي ثم القديم (حتى 3 محاولات): مدير غيّر رقمه ولم يُرسَل التغيير بعد */
+  r=await syReq("POST","/rest/v1/rpc/admin_write",{p_pin:p,p_rows:rows});
+  if(!r.ok)break;
+  if(r.json&&r.json.ok){used=p;break}
+  if(!(r.json&&r.json.err==="bad pin"))break;
+ }
  if(r.status===404){ /* السيرفر قبل 09: كتابة مباشرة كما كان */
   const d=await syReq("POST","/rest/v1/docs?on_conflict=collection,id",objs.map(q=>({collection:q.collection,id:q.id,branch_id:q.branch_id,data:q.data,deleted:q.deleted})),{Prefer:"resolution=merge-duplicates,return=minimal"});
   if(!d.ok)throw d;ks.forEach((k,j)=>{if(SYQQ[k]===objs[j])delete SYQQ[k]});sySave();return}
  if(!r.ok)throw r;
- if(r.json&&r.json.ok){ks.forEach((k,j)=>{if(SYQQ[k]===objs[j])delete SYQQ[k]});sySave();return}
- if(r.json&&r.json.err==="bad pin")APIN=null;
+ if(used){APIN=used;APINH=[used];ks.forEach((k,j)=>{if(SYQQ[k]===objs[j])delete SYQQ[k]});sySave();return}
+ if(r.json&&r.json.err==="bad pin"){APIN=null;APINH=[]}
  if(Date.now()-(window._uw||0)>60000){window._uw=Date.now();toast(t("usrSrvNo"))}
 }
 async function syPush(){
@@ -96,15 +105,17 @@ async function syPush(){
    throw r}
   part.forEach((k,j)=>{if(SYQQ[k]===objs[j])delete SYQQ[k]});sySave();}
 }
+let SYORPH=[];   /* صفوف فرع لم يصل سطر _meta الخاص به بعد: نعيد محاولتها في الدفعة التالية بدل إسقاطها نهائيًا */
 function syApply(rows){
  let changed=false;
+ rows=SYORPH.splice(0).concat(rows).sort((a,b)=>(a.collection==="_meta"?0:1)-(b.collection==="_meta"?0:1));   /* _meta أولًا: ينشئ الفروع الجديدة قبل صفوفها (الترتيب ثابت) */
  rows.forEach(row=>{
   const key=row.collection+"|"+row.id;if(SYQQ[key])return;
   const c=row.collection,id=row.id;
   if(c==="_meta"){const h=hsh(canon(row.data));if(SYHH[key]===h)return;
    const bs=row.data&&row.data._w;if(Array.isArray(bs)&&bs.length){DB.branches=bs;bs.forEach(b=>{if(!DB.byBranch[b.id]){const any=DB.byBranch[Object.keys(DB.byBranch)[0]];DB.byBranch[b.id]=blankBranchState(any,true)}});changed=true}
    SYHH[key]=h;return}
-  const br=row.branch_id||null,store=br?DB.byBranch[br]:DB.shared;if(!store)return;
+  const br=row.branch_id||null,store=br?DB.byBranch[br]:DB.shared;if(!store){if(br&&SYORPH.length<5000)SYORPH.push(row);return}
   const pre=br?br+":":"";
   if(id===pre+"_"){const h=hsh(canon(row.data));if(SYHH[key]===h)return;
    let nv=row.data?row.data._w:undefined;
@@ -195,18 +206,22 @@ async function syJoinDB(){
  if(!can("settings")&&!setupNeeded())return;const f=syFields();if(!(await syCheck(f)))return;
  {const pn=Object.keys(SYQQ).length;if(!confirm(t("syConfJoin")+(pn?"\n\n⚠ "+t("syLose").replace("#",pn):"")))return}
  const keep=JSON.stringify(DB),qk=JSON.stringify(SYQQ),hk=JSON.stringify(SYHH);
- const wipe=o=>Object.keys(o).forEach(k=>{if(Array.isArray(o[k]))o[k]=[]});
+ const OBJC={balances:1,roster:1,attendance:1,qcLogs:1,payrolls:1,taskLogs:1,evals:1};   /* مجموعات على شكل كائن (غير seq/settings): تُفرَّغ أيضًا كي لا تُرفع بيانات العرض التجريبي للقاعدة الجديدة */
+ const wipe=o=>Object.keys(o).forEach(k=>{if(Array.isArray(o[k]))o[k]=[];else if(OBJC[k]&&o[k]&&typeof o[k]==='object')o[k]={}});
  wipe(DB.shared);DB.branches.forEach(b=>wipe(DB.byBranch[b.id]));
- SYHH={};SYQQ={};SY.lastPull="";SY.on=true;
- try{await syPull()}catch(e){}
- if(!DB.shared.users||!DB.shared.users.length){DB=JSON.parse(keep);SYQQ=JSON.parse(qk);SYHH=JSON.parse(hk);SY.on=false;S=compose(CUR);syMsg(t("syEmpty"));return}
+ SYHH={};SYQQ={};SYORPH=[];SY.lastPull="";SY.on=true;
+ let perr=null;try{await syPull()}catch(e){perr=e||true}
+ if(perr||!DB.shared.users||!DB.shared.users.length){DB=JSON.parse(keep);SYQQ=JSON.parse(qk);SYHH=JSON.parse(hk);SY.on=false;SY.lastPull="";S=compose(CUR);
+  syMsg(perr?t("syJoinNet")+(perr&&perr.status?" ("+perr.status+")":""):t("syEmpty"));return}   /* خطأ شبكة/صلاحيات ≠ قاعدة فارغة: لا نعرض رسالة مضلِّلة ولا نكمل بسحب ناقص */
  if(!DB.branches.some(b=>b.id===CUR))CUR=DB.branches[0].id;
  S=compose(CUR);migrate(S);try{sessionStorage.removeItem("ls_user")}catch(e){}
  BLK={};blkSave();   // كتل الأرقام المحجوزة تخص القاعدة القديمة
- me=null;save();SY.err="";SYSTAT="ok";sySave();location.reload();
+ me=null;save();SY.err="";SYSTAT="ok";sySave();
+ await KV.idle();   /* في وضع IndexedDB الكتابة غير متزامنة: ننتظر انتهاءها قبل إعادة التحميل وإلا تضيع البيانات المسحوبة */
+ location.reload();
 }
 function syNow(){if(!can("settings"))return;syRun()}
-function syDisconnect(){if(!can("settings"))return;SY.on=false;SY.tok=null;SY.ref=null;SYQQ={};SYHH={};SY.lastPull="";SYSTAT="off";BLK={};blkSave();sySave();render()}
+function syDisconnect(){if(!can("settings"))return;SY.on=false;SY.tok=null;SY.ref=null;SYQQ={};SYHH={};SY.lastPull="";SYSTAT="off";BLK={};blkSave();SYORPH=[];sySave();render()}
 function syCard(){
  const n=Object.keys(SYQQ).length;
  return '<div class="card" id="sycard"><h3>'+t("syTitle")+'</h3><div class="muted">'+t("syWarn")+"</div>"+
