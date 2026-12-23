@@ -181,6 +181,7 @@ function shiftStats(sh){
  Object.keys(net).forEach(m=>{net[m]=r2(net[m]-(out[m]||0))});
  return {net:net,sales:r2(sales),cnt:cnt,credit:r2(credit),disc:r2(disc),voids:voids,voidAmt:r2(voidAmt),refAmt:r2(refAmt),topups:r2(topups),exp:expT,expected:r2(sh.openingCash+net.cash-expT)};
 }
+function daySales(){const td=dayKey(Date.now());return r2(S.invoices.reduce((a,i)=>a+(!i.void&&dayKey(i.createdAt)===td?invRevenue(i):0),0))}
 views.shift=function(){
  const sh=curShift();let h="<h2>"+t("shiftTitle")+"</h2>";
  if(!sh){
@@ -188,7 +189,7 @@ views.shift=function(){
  }else{
   const st=shiftStats(sh),u=S.users.find(x=>x.id===sh.userId);
   h+='<div class="card"><div class="bar"><h3>'+t("shiftOpen")+" #"+sh.no+'</h3><span class="muted">'+esc(u?u.name:"")+" • "+fTime(sh.openedAt)+'</span></div><div class="kpis">'+
-   kpi(t("openingCash"),money(sh.openingCash))+kpi(mLabel("cash"),money(st.net.cash))+kpi(mLabel("card"),money(st.net.card))+kpi(mLabel("wallet"),money(st.net.wallet))+kpi(mLabel("credit"),money(st.credit))+kpi(t("invoicesN"),st.cnt)+kpi(t("discounts"),money(st.disc))+kpi(t("refunds"),money(st.refAmt+st.voidAmt))+kpi(t("expShift"),money(st.exp))+
+   kpi(t("salesShift"),money(st.sales))+kpi(t("salesToday"),money(daySales()))+kpi(t("openingCash"),money(sh.openingCash))+kpi(mLabel("cash"),money(st.net.cash))+kpi(mLabel("card"),money(st.net.card))+kpi(mLabel("wallet"),money(st.net.wallet))+kpi(mLabel("credit"),money(st.credit))+kpi(t("invoicesN"),st.cnt)+kpi(t("discounts"),money(st.disc))+kpi(t("refunds"),money(st.refAmt+st.voidAmt))+kpi(t("expShift"),money(st.exp))+
    '</div><div class="kpi">'+t("expectedCash")+"<b>"+money(st.expected)+'</b></div><h4>'+t("closeShift")+'</h4>'+denomGrid()+'<label>'+t("countedCash")+'<input id="cc" type="number" min="0" step="0.5" oninput="shiftDiff()"></label><div id="sdiff" class="line"></div><label>'+t("notes")+'<input id="cnote3"></label><label class="opt"><input type="checkbox" id="csp" checked><span>'+t("printShiftReport")+'</span></label><button class="btn bad" onclick="closeShift()">'+t("closeShift")+"</button></div>";
  }
  const past=S.shifts.filter(s=>s.status==="closed").sort((a,b)=>b.no-a.no).slice(0,10);
